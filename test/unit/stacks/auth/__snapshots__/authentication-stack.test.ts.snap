@@ -492,6 +492,7 @@ exports[`AuthenticationStack > composition matches snapshot 1`] = `
         "ContainerDefinitions": [
           {
             "Command": [
+              "aws",
               "s3",
               "sync",
               {

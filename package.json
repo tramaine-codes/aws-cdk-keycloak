@@ -1,44 +1,44 @@
 {
   "allowScripts": {
-    "esbuild@0.28.1": true,
     "fsevents@2.3.3": true,
     "effect@4.0.0-beta.84": true,
-    "msgpackr-extract@3.0.4": true
+    "msgpackr-extract@3.0.4": true,
+    "esbuild@0.28.2": true
   },
   "bin": {
     "aws-cdk-keycloak": "bin/aws-cdk-keycloak.js"
   },
   "dependencies": {
-    "@aws-sdk/client-ecr": "3.1075.0",
-    "@aws-sdk/client-s3": "3.1075.0",
-    "@aws-sdk/credential-providers": "3.1075.0",
-    "@aws-sdk/lib-storage": "3.1075.0",
-    "aws-cdk-lib": "2.260.0",
-    "constructs": "10.6.0",
-    "effect": "4.0.0-beta.87",
+    "@aws-sdk/client-ecr": "3.1194.0",
+    "@aws-sdk/client-s3": "3.1194.0",
+    "@aws-sdk/credential-providers": "3.1194.0",
+    "@aws-sdk/lib-storage": "3.1194.0",
+    "aws-cdk-lib": "2.279.0",
+    "constructs": "10.8.1",
+    "effect": "4.2.1",
     "package-directory": "8.2.0"
   },
+  "description": "An AWS CDK project for exploring and implementing Keycloak patterns on AWS.",
   "devDependencies": {
-    "@biomejs/biome": "2.5.1",
-    "@changesets/cli": "2.31.0",
-    "@commitlint/cli": "21.1.0",
-    "@commitlint/config-conventional": "21.1.0",
-    "@types/node": "24.13.2",
-    "@vitest/coverage-v8": "4.1.9",
-    "aws-cdk": "2.1128.1",
+    "@biomejs/biome": "2.6.11",
+    "@changesets/cli": "3.2.0",
+    "@commitlint/cli": "21.3.0",
+    "@commitlint/config-conventional": "21.3.0",
+    "@types/node": "26.6.12",
+    "@vitest/coverage-v8": "5.1.2",
+    "aws-cdk": "2.1151.0",
     "cdk-nag": "2.38.2",
-    "del-cli": "7.0.0",
+    "del-cli": "8.0.1",
     "husky": "9.1.7",
-    "lint-staged": "17.0.8",
-    "npm-check-updates": "22.2.7",
-    "prettier": "3.8.4",
-    "tsx": "4.22.4",
-    "typescript": "6.0.3",
-    "vitest": "4.1.9"
+    "lint-staged": "17.7.0",
+    "npm-check-updates": "23.1.1",
+    "tsx": "4.23.16",
+    "typescript": "7.1.2",
+    "vitest": "5.1.2"
   },
   "engines": {
-    "node": "24.18.0",
-    "npm": "11.17.0"
+    "node": "26.15.1",
+    "npm": "12.2.3"
   },
   "homepage": "https://github.com/tramaine-codes/aws-cdk-keycloak",
   "name": "aws-cdk-keycloak",
@@ -54,11 +54,9 @@
     "changeset:tag": "changeset tag",
     "changeset:version": "changeset version",
     "clean": "del-cli coverage",
-    "format": "biome format --fix --no-errors-on-unmatched . && prettier --write \"**/*.md\"",
-    "format:md": "prettier --write \"**/*.md\"",
-    "format:md:check": "prettier --check \"**/*.md\"",
-    "lint": "biome lint --no-errors-on-unmatched .",
-    "lint:fix": "biome lint --fix --no-errors-on-unmatched .",
+    "format": "biome format --write .",
+    "lint": "biome check .",
+    "lint:fix": "biome check --write .",
     "prepare": "husky",
     "test": "vitest run --dir test/unit --config ./vite.config.unit.ts",
     "test:cov": "vitest run --coverage --dir test/unit --config ./vite.config.unit.ts",
@@ -68,7 +66,7 @@
   "type": "module",
   "version": "0.1.0",
   "volta": {
-    "node": "24.18.0",
-    "npm": "11.17.0"
+    "node": "26.15.1",
+    "npm": "12.2.3"
   }
 }

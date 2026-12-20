@@ -2,7 +2,7 @@ name: keycloak
 
 services:
   postgres-upstream:
-    image: postgres:18-alpine
+    image: dhi.io/postgres:18-alpine3.23
     environment:
       POSTGRES_DB: ${DB}
       POSTGRES_USER: ${DB_USERNAME}
@@ -10,13 +10,13 @@ services:
     volumes:
       - postgres_upstream_data:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME} -d ${DB}"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U ${DB_USERNAME} -d ${DB}"]
       interval: 5s
       timeout: 5s
       retries: 10
 
   upstream:
-    image: quay.io/keycloak/keycloak:26.6.1
+    image: dhi.io/keycloak:26.8.3
     command: start
     environment:
       KC_CACHE: local
@@ -24,7 +24,7 @@ services:
       KC_DB_URL: jdbc:postgresql://postgres-upstream:5432/${DB}
       KC_DB_USERNAME: ${DB_USERNAME}
       KC_DB_PASSWORD: ${DB_PASSWORD}
-      KC_HEALTH_ENABLED: 'true'
+      KC_HEALTH_ENABLED: "true"
 
       # Required on first boot against an empty DB. Safe to remove once the
       # admin user is persisted in Postgres.
@@ -44,15 +44,15 @@ services:
     volumes:
       - ./certs:/opt/keycloak/conf/certs:ro
     ports:
-      - "8080:8080"   # HTTP — fallback for admin if you botch TLS
-      - "8443:8443"   # HTTPS — serves the self-signed cert
-      - "9000:9000"   # Health check
+      - "8080:8080" # HTTP — fallback for admin if you botch TLS
+      - "8443:8443" # HTTPS — serves the self-signed cert
+      - "9000:9000" # Health check
     depends_on:
       postgres-upstream:
         condition: service_healthy
 
   postgres-downstream:
-    image: postgres:18-alpine
+    image: dhi.io/postgres:18-alpine3.23
     environment:
       POSTGRES_DB: ${DB}
       POSTGRES_USER: ${DB_USERNAME}
@@ -66,7 +66,7 @@ services:
       retries: 10
 
   downstream:
-    image: quay.io/keycloak/keycloak:26.6.1
+    image: dhi.io/keycloak:26
     command: start
     environment:
       KC_CACHE: local

@@ -27,17 +27,17 @@ interface Image {
 const images: ReadonlyArray<Image> = [
   {
     digest:
-      'sha256:dea26401d06341095cc4ea9d66896200b55de5ca1daa1d2fcbe58493afa6e0ad',
-    repositoryTag: 'Keycloak',
-    source: 'quay.io/keycloak/keycloak',
-    version: '26.6.1',
+      'sha256:f3f11883515ce1a633b6e2fa3bc78e62965ae63c3096c220c73aeb05c3b67411',
+    repositoryTag: 'AwsCli',
+    source: 'dhi.io/awscli',
+    version: '2.44.5',
   },
   {
     digest:
-      'sha256:01be46681e0bd75da54c2ca7c4edad9ecd29499f664cac5f6cbf0a189d67d0f3',
-    repositoryTag: 'AwsCli',
-    source: 'docker.io/amazon/aws-cli',
-    version: '2.35.9',
+      'sha256:4b25ddb96577e88c146980a9801d5a63419021d1d37cbd99348b479c40c15fc4',
+    repositoryTag: 'Keycloak',
+    source: 'dhi.io/keycloak',
+    version: '26.8.3',
   },
 ];
 

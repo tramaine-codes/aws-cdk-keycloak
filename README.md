@@ -2,18 +2,17 @@
 
 [![GitHub](https://img.shields.io/badge/GitHub-tramaine--codes%2Faws--cdk--keycloak-blue?logo=github)](https://github.com/tramaine-codes/aws-cdk-keycloak)
 
-An AWS CDK project written in TypeScript for exploring and implementing Keycloak
-patterns on AWS. Keycloak runs on ECS Fargate behind a Network Load Balancer
-with TLS terminating on the container (NLB TCP passthrough). TLS certificates
-are distributed via S3 and synced into the container by an init container at
-task startup.
+An AWS CDK project for exploring and implementing Keycloak patterns on AWS.
+Keycloak runs on ECS Fargate behind a Network Load Balancer with TLS terminating
+on the container (NLB TCP passthrough). TLS certificates are distributed via S3
+and synced into the container by an init container at task startup.
 
 The repo also includes a Docker Compose setup for running Keycloak locally with
 self-signed certificates, which mirrors the AWS topology.
 
 ## Prerequisites
 
-- [Node.js](https://nodejs.org/) v24 — version pinned in `.node-version` (Volta)
+- [Node.js](https://nodejs.org/) v26 — version pinned in `.node-version` (Volta)
   and `.nvmrc` (NVM)
 - [Docker](https://docs.docker.com/get-docker/) — for local development
 - [skopeo](https://github.com/containers/skopeo/blob/main/install.md) — used by
@@ -187,10 +186,10 @@ npx cdk deploy Keycloak-AuthenticationStack --require-approval never
 # Type-check (no JS output)
 npm run build
 
-# Lint
+# Lint, check formatting, and check import order
 npm run lint
 
-# Lint with auto-fix
+# Same checks with auto-fix
 npm run lint:fix
 
 # Format
@@ -249,8 +248,7 @@ synthesis. Synthesis fails on any unaddressed violation.
 ## CI
 
 The pre-commit hook runs `npm run build:ci` (clean → test → type-check) and
-`lint-staged` (Biome format + lint on staged `*.js`/`*.json`/`*.ts` files;
-Prettier format on staged `*.md` files) automatically via Husky.
+`lint-staged` (`biome check --write` on staged files) automatically via Husky.
 
 ```bash
 # Full CI build
@@ -264,8 +262,7 @@ npm run build:ci
 | [AWS CDK v2](https://docs.aws.amazon.com/cdk/v2/guide/) | Infrastructure as code                        |
 | [TypeScript](https://www.typescriptlang.org/)           | Language (type-check only; runtime via `tsx`) |
 | [Vitest](https://vitest.dev/)                           | Unit test runner                              |
-| [Biome](https://biomejs.dev/)                           | Linter and formatter for JS/JSON/TS           |
-| [Prettier](https://prettier.io/)                        | Formatter for Markdown                        |
+| [Biome](https://biomejs.dev/)                           | Linter and formatter                          |
 | [cdk-nag](https://github.com/cdklabs/cdk-nag)           | CDK security and compliance checks            |
 | [Husky](https://typicode.github.io/husky/)              | Git hooks                                     |
 | [commitlint](https://commitlint.js.org/)                | Conventional Commits enforcement              |
