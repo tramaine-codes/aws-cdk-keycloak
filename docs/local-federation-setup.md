@@ -39,6 +39,7 @@ Capability config:
 Login settings:
 
 - **Valid redirect URIs:**
+
   ```
   https://downstream:9443/realms/downstream-idp/broker/upstream-idp/endpoint
   ```
@@ -90,9 +91,11 @@ Inside `downstream-idp`: **Identity providers** → **OpenID Connect v1.0**.
 - **Alias:** **`upstream-idp`** exactly (becomes the `{alias}` segment in the
   redirect URI — must match what was registered on the upstream client).
 - **Discovery endpoint:** paste
+
   ```
   https://upstream:8443/realms/upstream-idp/.well-known/openid-configuration
   ```
+
   If trust and hostname are correct, Keycloak fetches it and auto-fills the
   endpoints.
 - **Client ID:** `downstream-identity-broker`
