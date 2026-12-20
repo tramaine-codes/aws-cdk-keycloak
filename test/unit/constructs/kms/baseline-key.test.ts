@@ -1,11 +1,11 @@
 import { Match, Template } from 'aws-cdk-lib/assertions';
 import * as cdk from 'aws-cdk-lib/core';
 import { describe, test } from 'vitest';
-import { SecureKey } from '../../../../lib/constructs/kms/secure-key.js';
+import { BaselineKey } from '../../../../lib/constructs/kms/baseline-key.js';
 
 describe('SecureKey', () => {
   const stack = new cdk.Stack();
-  new SecureKey(stack, 'Key', { alias: 'alias/test/key' });
+  new BaselineKey(stack, 'Key', { alias: 'alias/test/key' });
   const template = Template.fromStack(stack);
 
   test('enables key rotation', () => {

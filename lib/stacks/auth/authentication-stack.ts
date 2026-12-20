@@ -7,11 +7,11 @@ import type { KeycloakVpc } from '../network/keycloak-vpc/keycloak-vpc.js';
 import { Keycloak } from './keycloak/keycloak.js';
 
 interface AuthenticationStackProps extends cdk.StackProps {
-  keycloakCertificatesBucket: s3.IBucket;
-  keycloakDatabaseCluster: KeycloakCluster;
-  keycloakEcrRepositories: KeycloakEcrRepositories;
-  keycloakVpc: KeycloakVpc;
-  serverAccessLogsBucket: s3.IBucket;
+  readonly keycloakCertificatesBucket: s3.IBucket;
+  readonly keycloakDatabaseCluster: KeycloakCluster;
+  readonly keycloakEcrRepositories: KeycloakEcrRepositories;
+  readonly keycloakVpc: KeycloakVpc;
+  readonly serverAccessLogsBucket: s3.IBucket;
 }
 
 export class AuthenticationStack extends cdk.Stack {

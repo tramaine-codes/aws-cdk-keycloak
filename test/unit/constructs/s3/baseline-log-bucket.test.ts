@@ -2,11 +2,11 @@ import { Match, Template } from 'aws-cdk-lib/assertions';
 import * as iam from 'aws-cdk-lib/aws-iam';
 import * as cdk from 'aws-cdk-lib/core';
 import { describe, expect, test } from 'vitest';
-import { SecureLogBucket } from '../../../../lib/constructs/s3/secure-log-bucket.js';
+import { BaselineLogBucket } from '../../../../lib/constructs/s3/baseline-log-bucket.js';
 
 describe('SecureLogBucket', () => {
   const stack = new cdk.Stack();
-  new SecureLogBucket(stack, 'LogBucket');
+  new BaselineLogBucket(stack, 'LogBucket');
   const template = Template.fromStack(stack);
 
   test('blocks all public access', () => {
@@ -47,7 +47,7 @@ describe('SecureLogBucket', () => {
   });
 
   test('grantKeyAccess throws when no keyAlias was provided', () => {
-    const bucket = new SecureLogBucket(new cdk.Stack(), 'Bucket');
+    const bucket = new BaselineLogBucket(new cdk.Stack(), 'Bucket');
     expect(() =>
       bucket.grantKeyAccess(new iam.PolicyStatement({ resources: ['*'] }))
     ).toThrow('encryption key is undefined');
@@ -68,7 +68,7 @@ describe('SecureLogBucket with keyAlias', () => {
   const env = { account: '000000000000', region: 'us-east-1' };
   const app = new cdk.App();
   const stack = new cdk.Stack(app, 'TestStack', { env });
-  new SecureLogBucket(stack, 'LogBucket', {
+  new BaselineLogBucket(stack, 'LogBucket', {
     keyAlias: 'alias/test/log-bucket',
   });
   const template = Template.fromStack(stack);

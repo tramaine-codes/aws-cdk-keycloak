@@ -4,7 +4,7 @@ import * as rds from 'aws-cdk-lib/aws-rds';
 import type * as secretsmanager from 'aws-cdk-lib/aws-secretsmanager';
 import { NagSuppressions } from 'cdk-nag';
 import { Construct } from 'constructs';
-import { SecureDatabaseCluster } from '../../../constructs/rds/secure-database-cluster.js';
+import { BaselineDatabaseCluster } from '../../../constructs/rds/baseline-database-cluster.js';
 import type { KeycloakFargateService } from '../../auth/keycloak/keycloak-ecs-cluster/keycloak-fargate-service.js';
 import type { KeycloakVpc } from '../../network/keycloak-vpc/keycloak-vpc.js';
 
@@ -43,7 +43,7 @@ export class KeycloakCluster extends Construct {
       }
     );
 
-    this.cluster = new SecureDatabaseCluster(this, 'KeycloakCluster', {
+    this.cluster = new BaselineDatabaseCluster(this, 'KeycloakCluster', {
       credentials: rds.Credentials.fromSecret(this.databaseSecret),
       defaultDatabaseName: 'keycloak',
       enableDataApi: true,

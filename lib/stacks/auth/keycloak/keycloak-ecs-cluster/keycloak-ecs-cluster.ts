@@ -1,10 +1,10 @@
 import type * as ec2 from 'aws-cdk-lib/aws-ec2';
 import * as ecs from 'aws-cdk-lib/aws-ecs';
 import { Construct } from 'constructs';
-import { SecureLogGroup } from '../../../../constructs/logs/secure-log-group.js';
+import { BaselineLogGroup } from '../../../../constructs/logs/baseline-log-group.js';
 
 interface KeycloakEcsClusterProps {
-  vpc: ec2.IVpc;
+  readonly vpc: ec2.IVpc;
 }
 
 export class KeycloakEcsCluster extends Construct {
@@ -24,7 +24,7 @@ export class KeycloakEcsCluster extends Construct {
     // (unencrypted, never-expiring) one. Referencing cluster.clusterName keeps
     // the cluster name auto-generated and orders the log group after the
     // cluster — well before any task emits metrics.
-    new SecureLogGroup(this, 'InsightsLogGroup', {
+    new BaselineLogGroup(this, 'InsightsLogGroup', {
       keyAlias: 'alias/keycloak/logs/container-insights',
       logGroupName: `/aws/ecs/containerinsights/${this.cluster.clusterName}/performance`,
     });

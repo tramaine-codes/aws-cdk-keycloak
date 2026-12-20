@@ -8,8 +8,8 @@ import type { KeycloakVpc } from '../../../network/keycloak-vpc/keycloak-vpc.js'
 import type { KeycloakFargateService } from '../keycloak-ecs-cluster/keycloak-fargate-service.js';
 
 interface KeycloakNlbProps {
-  networkVpc: KeycloakVpc;
-  serverAccessLogsBucket: s3.IBucket;
+  readonly networkVpc: KeycloakVpc;
+  readonly serverAccessLogsBucket: s3.IBucket;
 }
 
 export class KeycloakNlb extends Construct {

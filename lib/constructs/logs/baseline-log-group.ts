@@ -2,17 +2,17 @@ import * as cdk from 'aws-cdk-lib';
 import * as iam from 'aws-cdk-lib/aws-iam';
 import * as logs from 'aws-cdk-lib/aws-logs';
 import type { Construct } from 'constructs';
-import { SecureKey } from '../kms/secure-key.js';
+import { BaselineKey } from '../kms/baseline-key.js';
 
-export interface SecureLogGroupProps
+export interface BaselineLogGroupProps
   extends Omit<logs.LogGroupProps, 'encryptionKey'> {
   readonly keyAlias: string;
 }
 
-export class SecureLogGroup extends logs.LogGroup {
-  constructor(scope: Construct, id: string, props: SecureLogGroupProps) {
+export class BaselineLogGroup extends logs.LogGroup {
+  constructor(scope: Construct, id: string, props: BaselineLogGroupProps) {
     const { keyAlias: alias, ...logGroupProps } = props;
-    const encryptionKey = new SecureKey(scope, `${id}Key`, { alias });
+    const encryptionKey = new BaselineKey(scope, `${id}Key`, { alias });
 
     super(scope, id, {
       retention: logs.RetentionDays.ONE_WEEK,

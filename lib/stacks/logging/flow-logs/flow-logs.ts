@@ -2,7 +2,7 @@ import * as cdk from 'aws-cdk-lib';
 import * as iam from 'aws-cdk-lib/aws-iam';
 import type * as s3 from 'aws-cdk-lib/aws-s3';
 import { Construct } from 'constructs';
-import { SecureLogBucket } from '../../../constructs/s3/secure-log-bucket.js';
+import { BaselineLogBucket } from '../../../constructs/s3/baseline-log-bucket.js';
 
 export class FlowLogs extends Construct {
   readonly bucket: s3.IBucket;
@@ -10,7 +10,7 @@ export class FlowLogs extends Construct {
   constructor(scope: Construct, id: string) {
     super(scope, id);
 
-    const bucket = new SecureLogBucket(this, 'Bucket', {
+    const bucket = new BaselineLogBucket(this, 'Bucket', {
       keyAlias: 'alias/keycloak/s3/flow-logs',
       lifecycleRules: [{ expiration: cdk.Duration.days(7) }],
     });

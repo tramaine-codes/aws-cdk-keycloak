@@ -6,10 +6,10 @@ import type { KeycloakCluster } from '../../../database/keycloak-cluster/keycloa
 import type { KeycloakVpc } from '../../../network/keycloak-vpc/keycloak-vpc.js';
 
 interface KeycloakFargateServiceProps {
-  cluster: ecs.ICluster;
-  databaseCluster: KeycloakCluster;
-  networkVpc: KeycloakVpc;
-  taskDefinition: ecs.FargateTaskDefinition;
+  readonly cluster: ecs.ICluster;
+  readonly databaseCluster: KeycloakCluster;
+  readonly networkVpc: KeycloakVpc;
+  readonly taskDefinition: ecs.FargateTaskDefinition;
 }
 
 export class KeycloakFargateService extends Construct {

@@ -7,21 +7,21 @@ import type * as s3 from 'aws-cdk-lib/aws-s3';
 import * as secretsmanager from 'aws-cdk-lib/aws-secretsmanager';
 import { NagSuppressions } from 'cdk-nag';
 import { Construct } from 'constructs';
-import { SecureLogGroup } from '../../../../constructs/logs/secure-log-group.js';
+import { BaselineLogGroup } from '../../../../constructs/logs/baseline-log-group.js';
 import type { KeycloakEcrRepositories } from '../../../artifacts/keycloak-ecr-repositories/keycloak-ecr-repositories.js';
 import type { KeycloakCluster } from '../../../database/keycloak-cluster/keycloak-cluster.js';
 
 // Pinned multi-arch index digests; mirrored into ECR by scripts/upload-images.ts.
 const awsCliImageDigest =
-  'sha256:01be46681e0bd75da54c2ca7c4edad9ecd29499f664cac5f6cbf0a189d67d0f3';
+  'sha256:f3f11883515ce1a633b6e2fa3bc78e62965ae63c3096c220c73aeb05c3b67411';
 const keycloakImageDigest =
-  'sha256:dea26401d06341095cc4ea9d66896200b55de5ca1daa1d2fcbe58493afa6e0ad';
+  'sha256:4b25ddb96577e88c146980a9801d5a63419021d1d37cbd99348b479c40c15fc4';
 
 interface KeycloakTaskDefinitionProps {
-  certificatesBucket: s3.IBucket;
-  databaseCluster: KeycloakCluster;
-  hostname: string;
-  keycloakEcrRepositories: KeycloakEcrRepositories;
+  readonly certificatesBucket: s3.IBucket;
+  readonly databaseCluster: KeycloakCluster;
+  readonly hostname: string;
+  readonly keycloakEcrRepositories: KeycloakEcrRepositories;
 }
 
 export class KeycloakTaskDefinition extends Construct {
@@ -58,7 +58,7 @@ export class KeycloakTaskDefinition extends Construct {
 
     this.taskDefinition.addVolume({ name: this.certsVolumeName });
 
-    const logGroup = new SecureLogGroup(this, 'LogGroup', {
+    const logGroup = new BaselineLogGroup(this, 'LogGroup', {
       keyAlias: 'alias/keycloak/logs/keycloak-task',
     });
 
@@ -119,7 +119,7 @@ export class KeycloakTaskDefinition extends Construct {
     logGroup: logs.ILogGroup
   ): ecs.ContainerDefinition {
     const initContainer = this.taskDefinition.addContainer('init-certs', {
-      command: ['s3', 'sync', `s3://${bucketName}`, this.certsMountPath],
+      command: ['aws', 's3', 'sync', `s3://${bucketName}`, this.certsMountPath],
       essential: false,
       image: ecs.ContainerImage.fromEcrRepository(
         awsCliRepository,

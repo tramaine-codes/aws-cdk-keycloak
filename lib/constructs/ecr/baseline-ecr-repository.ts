@@ -2,9 +2,9 @@ import * as cdk from 'aws-cdk-lib';
 import * as ecr from 'aws-cdk-lib/aws-ecr';
 import * as iam from 'aws-cdk-lib/aws-iam';
 import type { Construct } from 'constructs';
-import { SecureKey } from '../kms/secure-key.js';
+import { BaselineKey } from '../kms/baseline-key.js';
 
-export interface SecureEcrRepositoryProps
+export interface BaselineEcrRepositoryProps
   extends Omit<
     ecr.RepositoryProps,
     'encryption' | 'encryptionKey' | 'imageScanOnPush' | 'imageTagMutability'
@@ -12,10 +12,10 @@ export interface SecureEcrRepositoryProps
   readonly keyAlias: string;
 }
 
-export class SecureEcrRepository extends ecr.Repository {
-  constructor(scope: Construct, id: string, props: SecureEcrRepositoryProps) {
+export class BaselineEcrRepository extends ecr.Repository {
+  constructor(scope: Construct, id: string, props: BaselineEcrRepositoryProps) {
     const { keyAlias: alias, ...repositoryProps } = props;
-    const encryptionKey = new SecureKey(scope, `${id}Key`, { alias });
+    const encryptionKey = new BaselineKey(scope, `${id}Key`, { alias });
 
     super(scope, id, {
       emptyOnDelete: true,

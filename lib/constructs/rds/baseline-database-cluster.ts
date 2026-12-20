@@ -2,9 +2,9 @@ import * as cdk from 'aws-cdk-lib';
 import * as iam from 'aws-cdk-lib/aws-iam';
 import * as rds from 'aws-cdk-lib/aws-rds';
 import type { Construct } from 'constructs';
-import { SecureKey } from '../kms/secure-key.js';
+import { BaselineKey } from '../kms/baseline-key.js';
 
-export interface SecureDatabaseClusterProps
+export interface BaselineDatabaseClusterProps
   extends Omit<
     rds.DatabaseClusterProps,
     'storageEncrypted' | 'storageEncryptionKey'
@@ -12,11 +12,15 @@ export interface SecureDatabaseClusterProps
   readonly keyAlias: string;
 }
 
-export class SecureDatabaseCluster extends rds.DatabaseCluster {
-  constructor(scope: Construct, id: string, props: SecureDatabaseClusterProps) {
+export class BaselineDatabaseCluster extends rds.DatabaseCluster {
+  constructor(
+    scope: Construct,
+    id: string,
+    props: BaselineDatabaseClusterProps
+  ) {
     const { keyAlias: alias, ...clusterProps } = props;
 
-    const storageEncryptionKey = new SecureKey(scope, `${id}Key`, { alias });
+    const storageEncryptionKey = new BaselineKey(scope, `${id}Key`, { alias });
 
     super(scope, id, { ...clusterProps, storageEncryptionKey });
 

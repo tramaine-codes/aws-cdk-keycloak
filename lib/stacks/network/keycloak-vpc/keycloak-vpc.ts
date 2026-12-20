@@ -2,7 +2,7 @@ import * as cdk from 'aws-cdk-lib';
 import * as ec2 from 'aws-cdk-lib/aws-ec2';
 import type * as s3 from 'aws-cdk-lib/aws-s3';
 import { Construct } from 'constructs';
-import { SecureLogGroup } from '../../../constructs/logs/secure-log-group.js';
+import { BaselineLogGroup } from '../../../constructs/logs/baseline-log-group.js';
 import { KeycloakVpcEndpoints } from './keycloak-vpc-endpoints.js';
 
 const SubnetName = {
@@ -58,7 +58,7 @@ export class KeycloakVpc extends Construct {
     // biome-ignore lint/style/noNonNullAssertion: defaultChild is guaranteed for L2 constructs backed by a single CFN resource.
     cdk.Tags.of(this.vpc.node.defaultChild!).add('keycloak:name', 'NetworkVpc');
 
-    const flowLogGroup = new SecureLogGroup(this, 'FlowLogGroup', {
+    const flowLogGroup = new BaselineLogGroup(this, 'FlowLogGroup', {
       keyAlias: 'alias/keycloak/logs/vpc-flow',
     });
     this.vpc.addFlowLog('CloudWatchFlowLog', {

@@ -2,7 +2,7 @@ import { Match, Template } from 'aws-cdk-lib/assertions';
 import * as s3 from 'aws-cdk-lib/aws-s3';
 import * as cdk from 'aws-cdk-lib/core';
 import { describe, test } from 'vitest';
-import { SecureBucket } from '../../../../lib/constructs/s3/secure-bucket.js';
+import { BaselineBucket } from '../../../../lib/constructs/s3/baseline-bucket.js';
 
 describe('SecureBucket', () => {
   const stack = new cdk.Stack();
@@ -12,7 +12,7 @@ describe('SecureBucket', () => {
     'Logs',
     'access-logs'
   );
-  new SecureBucket(stack, 'Bucket', {
+  new BaselineBucket(stack, 'Bucket', {
     keyAlias: 'alias/test/bucket',
     serverAccessLogsBucket,
   });

@@ -3,9 +3,9 @@ import * as iam from 'aws-cdk-lib/aws-iam';
 import * as s3 from 'aws-cdk-lib/aws-s3';
 import { NagSuppressions } from 'cdk-nag';
 import type { Construct } from 'constructs';
-import { SecureKey } from '../kms/secure-key.js';
+import { BaselineKey } from '../kms/baseline-key.js';
 
-export interface SecureLogBucketProps
+interface BaselineLogBucketProps
   extends Omit<
     s3.BucketProps,
     | 'blockPublicAccess'
@@ -17,12 +17,12 @@ export interface SecureLogBucketProps
   readonly keyAlias?: string;
 }
 
-export class SecureLogBucket extends s3.Bucket {
-  constructor(scope: Construct, id: string, props?: SecureLogBucketProps) {
+export class BaselineLogBucket extends s3.Bucket {
+  constructor(scope: Construct, id: string, props?: BaselineLogBucketProps) {
     const { keyAlias: alias, ...bucketProps } = props ?? {};
 
     const encryptionKey = alias
-      ? new SecureKey(scope, `${id}Key`, { alias })
+      ? new BaselineKey(scope, `${id}Key`, { alias })
       : undefined;
 
     super(scope, id, {

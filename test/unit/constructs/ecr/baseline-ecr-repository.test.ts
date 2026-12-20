@@ -1,11 +1,11 @@
 import { Match, Template } from 'aws-cdk-lib/assertions';
 import * as cdk from 'aws-cdk-lib/core';
 import { describe, test } from 'vitest';
-import { SecureEcrRepository } from '../../../../lib/constructs/ecr/secure-ecr-repository.js';
+import { BaselineEcrRepository } from '../../../../lib/constructs/ecr/baseline-ecr-repository.js';
 
 describe('SecureEcrRepository', () => {
   const stack = new cdk.Stack();
-  new SecureEcrRepository(stack, 'Repo', { keyAlias: 'alias/test/repo' });
+  new BaselineEcrRepository(stack, 'Repo', { keyAlias: 'alias/test/repo' });
   const template = Template.fromStack(stack);
 
   test('scans images on push', () => {

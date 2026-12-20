@@ -2,11 +2,11 @@ import { Match, Template } from 'aws-cdk-lib/assertions';
 import * as logs from 'aws-cdk-lib/aws-logs';
 import * as cdk from 'aws-cdk-lib/core';
 import { describe, test } from 'vitest';
-import { SecureLogGroup } from '../../../../lib/constructs/logs/secure-log-group.js';
+import { BaselineLogGroup } from '../../../../lib/constructs/logs/baseline-log-group.js';
 
 describe('SecureLogGroup', () => {
   const stack = new cdk.Stack();
-  new SecureLogGroup(stack, 'LogGroup', { keyAlias: 'alias/test/log-group' });
+  new BaselineLogGroup(stack, 'LogGroup', { keyAlias: 'alias/test/log-group' });
   const template = Template.fromStack(stack);
 
   test('is destroyed on removal', () => {
@@ -24,7 +24,7 @@ describe('SecureLogGroup', () => {
 
   test('allows retention to be overridden', () => {
     const overrideStack = new cdk.Stack();
-    new SecureLogGroup(overrideStack, 'LogGroup', {
+    new BaselineLogGroup(overrideStack, 'LogGroup', {
       keyAlias: 'alias/test/override',
       retention: logs.RetentionDays.ONE_MONTH,
     });

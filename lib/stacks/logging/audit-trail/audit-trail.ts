@@ -3,8 +3,8 @@ import * as cloudtrail from 'aws-cdk-lib/aws-cloudtrail';
 import * as iam from 'aws-cdk-lib/aws-iam';
 import type * as logs from 'aws-cdk-lib/aws-logs';
 import { Construct } from 'constructs';
-import { SecureLogGroup } from '../../../constructs/logs/secure-log-group.js';
-import { SecureLogBucket } from '../../../constructs/s3/secure-log-bucket.js';
+import { BaselineLogGroup } from '../../../constructs/logs/baseline-log-group.js';
+import { BaselineLogBucket } from '../../../constructs/s3/baseline-log-bucket.js';
 
 export class AuditTrail extends Construct {
   readonly logGroup: logs.ILogGroup;
@@ -12,7 +12,7 @@ export class AuditTrail extends Construct {
   constructor(scope: Construct, id: string) {
     super(scope, id);
 
-    const bucket = new SecureLogBucket(this, 'Bucket', {
+    const bucket = new BaselineLogBucket(this, 'Bucket', {
       keyAlias: 'alias/keycloak/cloud-trail/audit-trail',
       lifecycleRules: [
         {
@@ -49,7 +49,7 @@ export class AuditTrail extends Construct {
       })
     );
 
-    this.logGroup = new SecureLogGroup(this, 'LogGroup', {
+    this.logGroup = new BaselineLogGroup(this, 'LogGroup', {
       keyAlias: 'alias/keycloak/logs/audit-trail',
     });
 
