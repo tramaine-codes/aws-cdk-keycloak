@@ -15,7 +15,7 @@
     "@aws-sdk/lib-storage": "3.1196.0",
     "aws-cdk-lib": "2.279.0",
     "constructs": "10.8.1",
-    "effect": "4.2.1",
+    "effect": "4.2.2",
     "package-directory": "8.2.0"
   },
   "description": "An AWS CDK project for exploring and implementing Keycloak patterns on AWS.",
