@@ -24,7 +24,9 @@ export class AuditTrail extends Construct {
 
     const { encryptionKey } = bucket;
     if (!encryptionKey) {
-      throw new Error('AuditTrail requires a SecureLogBucket with a keyAlias');
+      throw new Error(
+        'AuditTrail requires a BaselineLogBucket with a keyAlias'
+      );
     }
     cdk.Tags.of(encryptionKey).add('keycloak:name', 'AuditTrailKey');
 

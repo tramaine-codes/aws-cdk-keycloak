@@ -4,7 +4,7 @@ import * as cdk from 'aws-cdk-lib/core';
 import { describe, test } from 'vitest';
 import { BaselineLogGroup } from '../../../../lib/constructs/logs/baseline-log-group.js';
 
-describe('SecureLogGroup', () => {
+describe('BaselineLogGroup', () => {
   const stack = new cdk.Stack();
   new BaselineLogGroup(stack, 'LogGroup', { keyAlias: 'alias/test/log-group' });
   const template = Template.fromStack(stack);

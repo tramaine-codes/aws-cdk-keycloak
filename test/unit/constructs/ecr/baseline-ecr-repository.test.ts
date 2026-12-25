@@ -3,7 +3,7 @@ import * as cdk from 'aws-cdk-lib/core';
 import { describe, test } from 'vitest';
 import { BaselineEcrRepository } from '../../../../lib/constructs/ecr/baseline-ecr-repository.js';
 
-describe('SecureEcrRepository', () => {
+describe('BaselineEcrRepository', () => {
   const stack = new cdk.Stack();
   new BaselineEcrRepository(stack, 'Repo', { keyAlias: 'alias/test/repo' });
   const template = Template.fromStack(stack);

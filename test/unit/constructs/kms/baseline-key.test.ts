@@ -3,7 +3,7 @@ import * as cdk from 'aws-cdk-lib/core';
 import { describe, test } from 'vitest';
 import { BaselineKey } from '../../../../lib/constructs/kms/baseline-key.js';
 
-describe('SecureKey', () => {
+describe('BaselineKey', () => {
   const stack = new cdk.Stack();
   new BaselineKey(stack, 'Key', { alias: 'alias/test/key' });
   const template = Template.fromStack(stack);

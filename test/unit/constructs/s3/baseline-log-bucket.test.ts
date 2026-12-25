@@ -4,7 +4,7 @@ import * as cdk from 'aws-cdk-lib/core';
 import { describe, expect, test } from 'vitest';
 import { BaselineLogBucket } from '../../../../lib/constructs/s3/baseline-log-bucket.js';
 
-describe('SecureLogBucket', () => {
+describe('BaselineLogBucket', () => {
   const stack = new cdk.Stack();
   new BaselineLogBucket(stack, 'LogBucket');
   const template = Template.fromStack(stack);
@@ -64,7 +64,7 @@ describe('SecureLogBucket', () => {
   });
 });
 
-describe('SecureLogBucket with keyAlias', () => {
+describe('BaselineLogBucket with keyAlias', () => {
   const env = { account: '000000000000', region: 'us-east-1' };
   const app = new cdk.App();
   const stack = new cdk.Stack(app, 'TestStack', { env });

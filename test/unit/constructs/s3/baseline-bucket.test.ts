@@ -4,9 +4,9 @@ import * as cdk from 'aws-cdk-lib/core';
 import { describe, test } from 'vitest';
 import { BaselineBucket } from '../../../../lib/constructs/s3/baseline-bucket.js';
 
-describe('SecureBucket', () => {
+describe('BaselineBucket', () => {
   const stack = new cdk.Stack();
-  // Imported so only the SecureBucket itself appears as a real resource.
+  // Imported so only the BaselineBucket itself appears as a real resource.
   const serverAccessLogsBucket = s3.Bucket.fromBucketName(
     stack,
     'Logs',

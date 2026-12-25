@@ -12,7 +12,7 @@ describe('ServerAccessLogs', () => {
 
   // S3-managed (not KMS) because S3 server-access-log delivery does not support
   // a KMS-encrypted target bucket. Public-access/SSL hardening is covered by the
-  // SecureLogBucket primitive test.
+  // BaselineLogBucket primitive test.
   test('uses S3-managed encryption', () => {
     template.hasResourceProperties('AWS::S3::Bucket', {
       BucketEncryption: {

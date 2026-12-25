@@ -107,7 +107,7 @@ stickiness (with a distributed cache it generally does not).
 
 ## 5. Make the ECR lifecycle policy multi-arch-aware
 
-**Context.** `SecureEcrRepository` sets
+**Context.** `BaselineEcrRepository` sets
 `lifecycleRules: [{ maxImageCount: 10 }]`. A multi-arch image is not one
 manifest but an index plus one manifest per platform (plus build attestations):
 `keycloak:26.6.1` is **7** ECR images (the index, three platform images for
@@ -124,24 +124,24 @@ revisit before keeping multiple versions in a repo.
 
 ---
 
-## 6. CMK-encrypt the Secrets Manager secrets (via a `SecureSecret` construct)
+## 6. CMK-encrypt the Secrets Manager secrets (via a `BaselineSecret` construct)
 
 **Context.** The Keycloak `AdminSecret` (`keycloak-task-definition.ts`) and the
 Aurora database secret (`keycloak-cluster.ts`) are encrypted with the default
 `aws/secretsmanager` AWS-managed key, not customer-managed CMKs. For the ADC
 posture we want customer-controlled, revocable, auditable key material.
 
-**Why it isn't a drop-in.** Passing a `SecureKey` as the secret's
+**Why it isn't a drop-in.** Passing a `BaselineKey` as the secret's
 `encryptionKey` triggers a cross-stack dependency cycle. The database secret's
 CMK lives in `DatabaseStack`, but its consumer — the ECS execution role — lives
 in `AuthenticationStack`, which already depends on `DatabaseStack`. Because
-`SecureKey`'s policy does not trust account IAM identities, CDK writes the
+`BaselineKey`'s policy does not trust account IAM identities, CDK writes the
 consumer's decrypt grant into the key's resource policy, so `DatabaseStack` then
 references the auth role and the two stacks form a cycle.
 
-**Do.** Build a `SecureSecret` construct that owns the key wiring:
+**Do.** Build a `BaselineSecret` construct that owns the key wiring:
 
-- Create a `SecureKey` internally with an `AccountSecretsManagerAccess`
+- Create a `BaselineKey` internally with an `AccountSecretsManagerAccess`
   statement (account-root data-plane scoped via
   `kms:ViaService: secretsmanager.<region>.amazonaws.com`), so any account
   principal may decrypt through Secrets Manager.

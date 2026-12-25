@@ -11,16 +11,16 @@ TypeScript via `tsx` (no compile step needed at runtime).
 - **`bin/aws-cdk-keycloak.ts`** — CDK app entry point; instantiates the six
   stacks and wires their cross-stack dependencies.
 - **`lib/constructs/`** — Reusable, security-hardened constructs grouped by
-  service. Each `Secure*` construct extends its CDK L2 with the project's
+  service. Each `Baseline*` construct extends its CDK L2 with the project's
   baseline (KMS encryption, blocked public access, scan-on-push, and similar).
   - **`lib/constructs/codebuild/`** — `BaselineProject` (privileged mode is off
     unless a project opts in)
-  - **`lib/constructs/ecr/`** — `SecureEcrRepository`
-  - **`lib/constructs/kms/`** — `SecureKey`
-  - **`lib/constructs/lambda/`** — `SecureNodejsFunction`
-  - **`lib/constructs/logs/`** — `SecureLogGroup`
-  - **`lib/constructs/rds/`** — `SecureDatabaseCluster`
-  - **`lib/constructs/s3/`** — `SecureBucket`, `SecureLogBucket`
+  - **`lib/constructs/ecr/`** — `BaselineEcrRepository`
+  - **`lib/constructs/kms/`** — `BaselineKey`
+  - **`lib/constructs/lambda/`** — `BaselineNodejsFunction`
+  - **`lib/constructs/logs/`** — `BaselineLogGroup`
+  - **`lib/constructs/rds/`** — `BaselineDatabaseCluster`
+  - **`lib/constructs/s3/`** — `BaselineBucket`, `BaselineLogBucket`
 - **`lib/stacks/`** — CDK stacks, one directory per domain. The stack lives at
   the top of each directory; its composing constructs live in named
   subdirectories.
