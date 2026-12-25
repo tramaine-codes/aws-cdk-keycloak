@@ -136,3 +136,37 @@ references the auth role and the two stacks form a cycle.
   resource policy cross-stack and creates the cycle.
 - Apply to the `AdminSecret` and the database secret (`rds.DatabaseSecret`
   accepts an `encryptionKey`).
+
+---
+
+## 6. Serve a publicly trusted certificate
+
+**Context.** Keycloak serves the self-signed `upstream` certificate, which
+browsers cannot verify and which does not match the load balancer's address.
+Users have to click through a warning, so they could not tell if the connection
+were being intercepted.
+
+**Constraint.** TLS must run unbroken from the client to Keycloak and terminate
+only there. That rules out a TLS listener on the NLB, and a proxied Cloudflare
+record: Cloudflare hosts DNS for `tramaine.dev`, and proxying decrypts traffic.
+
+**Do.**
+
+- Request an **exportable** public ACM certificate (`allowExport` on the CDK
+  `Certificate`) for a name such as `keycloak.tramaine.dev`, and add its DNS
+  validation record in Cloudflare. An existing certificate that was not
+  requested as exportable cannot be used.
+- Write a script that exports the certificate, chain, and private key, decrypts
+  the key (ACM exports it encrypted), and uploads them to the certificates
+  bucket. `init-certs` then delivers them as it does today.
+- Set `KC_HOSTNAME` to the new name instead of the NLB address.
+- Point the name at the NLB with a "DNS only" CNAME in Cloudflare. The NLB
+  address changes whenever `Keycloak-AuthenticationStack` is recreated.
+- Plan for renewal. Certificates last 198 days; ACM renews them, but the new one
+  must be exported again and the tasks replaced, because `init-certs` only runs
+  at task start. A rolling deployment does this without downtime.
+
+**Decisions to make.** The hostname, and ACM vs. Let's Encrypt (free, but
+shorter-lived, so renewed more often). AWS's documentation and pricing pages
+disagree on whether exportable certificates cost extra; check before requesting
+one.
