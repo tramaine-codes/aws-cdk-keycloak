@@ -51,7 +51,7 @@ describe('BaselineProject', () => {
     });
   });
 
-  test('cannot enable privileged mode', () => {
+  test('allows privileged mode as an explicit opt-in', () => {
     const overrideStack = new cdk.Stack();
     new BaselineProject(overrideStack, 'Project', {
       buildSpec,
@@ -61,7 +61,7 @@ describe('BaselineProject', () => {
     });
     Template.fromStack(overrideStack).hasResourceProperties(
       'AWS::CodeBuild::Project',
-      { Environment: Match.objectLike({ PrivilegedMode: false }) }
+      { Environment: Match.objectLike({ PrivilegedMode: true }) }
     );
   });
 });

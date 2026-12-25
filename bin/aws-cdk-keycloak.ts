@@ -53,6 +53,7 @@ const { keycloakCertificatesBucket, keycloakEcrRepositories } =
 new ImageBuildsStack(app, 'Keycloak-ImageBuildsStack', {
   description: 'Provisions the CodeBuild project that builds derived images',
   env,
+  keycloakEcrRepositories,
   keycloakVpc,
 });
 

@@ -21,9 +21,6 @@ interface Image {
   readonly version: string;
 }
 
-// name -> version -> digest, pinned. Upgrading an image means bumping its
-// version and digest together here. Digests are multi-arch index digests so
-// Fargate selects the right architecture.
 const images: ReadonlyArray<Image> = [
   {
     digest:
@@ -158,12 +155,10 @@ const copyImageWithSkopeo = (
 ) =>
   run('skopeo', [
     'copy',
-    // Copy the whole multi-arch index as-is: avoids host-platform matching
-    // (the source is linux-only, the host may be darwin) and preserves the
-    // index digest so it matches the digest the task definition pins.
     '--all',
     '--dest-creds',
     credentials.creds,
+    '--preserve-digests',
     `docker://${source}`,
     `docker://${destination}`,
   ]).pipe(Effect.asVoid);

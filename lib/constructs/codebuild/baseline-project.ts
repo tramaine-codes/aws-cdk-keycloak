@@ -26,8 +26,9 @@ export class BaselineProject extends codebuild.Project {
       environment: {
         buildImage: codebuild.LinuxBuildImage.AMAZON_LINUX_2023_6,
         computeType: codebuild.ComputeType.SMALL,
-        ...projectProps.environment,
         privileged: false,
+        ...projectProps.environment,
+        hostKernel: codebuild.HostKernel.LINUX_KERNEL_6,
       },
       logging: {
         cloudWatch: {

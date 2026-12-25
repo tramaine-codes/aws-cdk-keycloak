@@ -1,20 +1,34 @@
 import * as codebuild from 'aws-cdk-lib/aws-codebuild';
 import * as ec2 from 'aws-cdk-lib/aws-ec2';
+import type * as ecr from 'aws-cdk-lib/aws-ecr';
+import { NagSuppressions } from 'cdk-nag';
 import { Construct } from 'constructs';
 import { BaselineProject } from '../../../constructs/codebuild/baseline-project.js';
 import type { KeycloakVpc } from '../../network/keycloak-vpc/keycloak-vpc.js';
 
 interface AwsCliImageBuildProjectProps {
+  readonly awsCliEcrRepository: ecr.IRepository;
   readonly keycloakVpc: KeycloakVpc;
 }
 
 export class AwsCliImageBuildProject extends Construct {
+  private static readonly DOCKERFILE = `
+ARG BASE_IMAGE
+FROM $BASE_IMAGE
+COPY --chown=65532:65532 --chmod=0700 certs /certs
+VOLUME ["/certs"]
+USER 65532`;
+
+  private static readonly BASE_IMAGE_DIGEST =
+    'sha256:f3f11883515ce1a633b6e2fa3bc78e62965ae63c3096c220c73aeb05c3b67411';
+
   readonly project: codebuild.IProject;
 
   constructor(
     scope: Construct,
     id: string,
     {
+      awsCliEcrRepository,
       keycloakVpc: {
         applicationSubnets,
         s3PrefixListId,
@@ -35,23 +49,54 @@ export class AwsCliImageBuildProject extends Construct {
     );
     securityGroup.addEgressRule(vpcEndpointSecurityGroup, ec2.Port.HTTPS);
 
-    this.project = new BaselineProject(this, 'Project', {
+    const project = new BaselineProject(this, 'Project', {
       buildSpec: codebuild.BuildSpec.fromObject({
         phases: {
-          install: {
-            commands: ['dnf install -y buildah-1.43.1-1.amzn2023.0.5'],
+          pre_build: {
+            commands: [
+              'docker version',
+              'aws ecr get-login-password | docker login --username AWS --password-stdin "$BASE_IMAGE_REGISTRY"',
+            ],
           },
           build: {
-            commands: ['buildah version', 'buildah info'],
+            commands: [
+              'mkdir certs',
+              `cat > Dockerfile <<'EOF'\n${AwsCliImageBuildProject.DOCKERFILE}\nEOF`,
+              'docker build --build-arg BASE_IMAGE --tag aws-cli .',
+              "docker image inspect aws-cli --format '{{json .Config}}'",
+            ],
           },
         },
         version: '0.2',
       }),
+      environmentVariables: {
+        BASE_IMAGE: {
+          value: `${awsCliEcrRepository.repositoryUri}@${AwsCliImageBuildProject.BASE_IMAGE_DIGEST}`,
+        },
+        BASE_IMAGE_REGISTRY: { value: awsCliEcrRepository.registryUri },
+      },
+      environment: { privileged: true },
       keyAlias: 'alias/keycloak/codebuild/aws-cli-image-build',
       logGroupKeyAlias: 'alias/keycloak/logs/aws-cli-image-build',
       securityGroups: [securityGroup],
       subnetSelection: { subnets: [...applicationSubnets] },
       vpc,
     });
+    awsCliEcrRepository.grantPull(project);
+
+    NagSuppressions.addResourceSuppressions(
+      project,
+      [
+        {
+          appliesTo: ['Resource::*'],
+          id: 'AwsSolutions-IAM5',
+          reason:
+            'ecr:GetAuthorizationToken is account-scoped and cannot target a resource; it is required to pull the base image from ECR.',
+        },
+      ],
+      true
+    );
+
+    this.project = project;
   }
 }

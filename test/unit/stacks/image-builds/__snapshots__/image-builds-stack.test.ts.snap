@@ -39,6 +39,13 @@ exports[`ImageBuildsStack > composition matches snapshot 1`] = `
               "id": "AwsSolutions-IAM5",
               "reason": "CodeBuild VPC access (L2 defaults): the ec2:Describe* actions do not support resource-level permissions, and the ENI ARNs for ec2:CreateNetworkInterface, ec2:DeleteNetworkInterface, and ec2:CreateNetworkInterfacePermission are unknown until CodeBuild creates them (the permission grant is conditioned on the configured subnets).",
             },
+            {
+              "applies_to": [
+                "Resource::*",
+              ],
+              "id": "AwsSolutions-IAM5",
+              "reason": "ecr:GetAuthorizationToken is account-scoped and cannot target a resource; it is required to pull the base image from ECR.",
+            },
           ],
         },
       },
@@ -57,9 +64,101 @@ exports[`ImageBuildsStack > composition matches snapshot 1`] = `
         },
         "Environment": {
           "ComputeType": "BUILD_GENERAL1_SMALL",
+          "EnvironmentVariables": [
+            {
+              "Name": "BASE_IMAGE",
+              "Type": "PLAINTEXT",
+              "Value": {
+                "Fn::Join": [
+                  "",
+                  [
+                    {
+                      "Fn::Select": [
+                        4,
+                        {
+                          "Fn::Split": [
+                            ":",
+                            {
+                              "Fn::ImportValue": "Keycloak-ArtifactsStack:ExportsOutputFnGetAttKeycloakEcrRepositoriesAwsCliBA060F4DArn506A4F73",
+                            },
+                          ],
+                        },
+                      ],
+                    },
+                    ".dkr.ecr.",
+                    {
+                      "Fn::Select": [
+                        3,
+                        {
+                          "Fn::Split": [
+                            ":",
+                            {
+                              "Fn::ImportValue": "Keycloak-ArtifactsStack:ExportsOutputFnGetAttKeycloakEcrRepositoriesAwsCliBA060F4DArn506A4F73",
+                            },
+                          ],
+                        },
+                      ],
+                    },
+                    ".",
+                    {
+                      "Ref": "AWS::URLSuffix",
+                    },
+                    "/",
+                    {
+                      "Fn::ImportValue": "Keycloak-ArtifactsStack:ExportsOutputRefKeycloakEcrRepositoriesAwsCliBA060F4D86657DB6",
+                    },
+                    "@sha256:HASH",
+                  ],
+                ],
+              },
+            },
+            {
+              "Name": "BASE_IMAGE_REGISTRY",
+              "Type": "PLAINTEXT",
+              "Value": {
+                "Fn::Join": [
+                  "",
+                  [
+                    {
+                      "Fn::Select": [
+                        4,
+                        {
+                          "Fn::Split": [
+                            ":",
+                            {
+                              "Fn::ImportValue": "Keycloak-ArtifactsStack:ExportsOutputFnGetAttKeycloakEcrRepositoriesAwsCliBA060F4DArn506A4F73",
+                            },
+                          ],
+                        },
+                      ],
+                    },
+                    ".dkr.ecr.",
+                    {
+                      "Fn::Select": [
+                        3,
+                        {
+                          "Fn::Split": [
+                            ":",
+                            {
+                              "Fn::ImportValue": "Keycloak-ArtifactsStack:ExportsOutputFnGetAttKeycloakEcrRepositoriesAwsCliBA060F4DArn506A4F73",
+                            },
+                          ],
+                        },
+                      ],
+                    },
+                    ".",
+                    {
+                      "Ref": "AWS::URLSuffix",
+                    },
+                  ],
+                ],
+              },
+            },
+          ],
+          "HostKernel": "LINUX_KERNEL_6",
           "Image": "aws/codebuild/amazonlinux-x86_64-standard:6.0",
           "ImagePullCredentialsType": "CODEBUILD",
-          "PrivilegedMode": false,
+          "PrivilegedMode": true,
           "Type": "LINUX_CONTAINER",
         },
         "LogsConfig": {
@@ -79,15 +178,18 @@ exports[`ImageBuildsStack > composition matches snapshot 1`] = `
         "Source": {
           "BuildSpec": "{
   "phases": {
-    "install": {
+    "pre_build": {
       "commands": [
-        "dnf install -y buildah-1.43.1-1.amzn2023.0.5"
+        "docker version",
+        "aws ecr get-login-password | docker login --username AWS --password-stdin \\"$BASE_IMAGE_REGISTRY\\""
       ]
     },
     "build": {
       "commands": [
-        "buildah version",
-        "buildah info"
+        "mkdir certs",
+        "cat > Dockerfile <<'EOF'\\n\\nARG BASE_IMAGE\\nFROM $BASE_IMAGE\\nCOPY --chown=65532:65532 --chmod=0700 certs /certs\\nVOLUME [\\"/certs\\"]\\nUSER 65532\\nEOF",
+        "docker build --build-arg BASE_IMAGE --tag aws-cli .",
+        "docker image inspect aws-cli --format '{{json .Config}}'"
       ]
     }
   },
@@ -145,6 +247,13 @@ exports[`ImageBuildsStack > composition matches snapshot 1`] = `
               ],
               "id": "AwsSolutions-IAM5",
               "reason": "CodeBuild VPC access (L2 defaults): the ec2:Describe* actions do not support resource-level permissions, and the ENI ARNs for ec2:CreateNetworkInterface, ec2:DeleteNetworkInterface, and ec2:CreateNetworkInterfacePermission are unknown until CodeBuild creates them (the permission grant is conditioned on the configured subnets).",
+            },
+            {
+              "applies_to": [
+                "Resource::*",
+              ],
+              "id": "AwsSolutions-IAM5",
+              "reason": "ecr:GetAuthorizationToken is account-scoped and cannot target a resource; it is required to pull the base image from ECR.",
             },
           ],
         },
@@ -372,6 +481,13 @@ exports[`ImageBuildsStack > composition matches snapshot 1`] = `
               "id": "AwsSolutions-IAM5",
               "reason": "CodeBuild VPC access (L2 defaults): the ec2:Describe* actions do not support resource-level permissions, and the ENI ARNs for ec2:CreateNetworkInterface, ec2:DeleteNetworkInterface, and ec2:CreateNetworkInterfacePermission are unknown until CodeBuild creates them (the permission grant is conditioned on the configured subnets).",
             },
+            {
+              "applies_to": [
+                "Resource::*",
+              ],
+              "id": "AwsSolutions-IAM5",
+              "reason": "ecr:GetAuthorizationToken is account-scoped and cannot target a resource; it is required to pull the base image from ECR.",
+            },
           ],
         },
       },
@@ -416,6 +532,13 @@ exports[`ImageBuildsStack > composition matches snapshot 1`] = `
               ],
               "id": "AwsSolutions-IAM5",
               "reason": "CodeBuild VPC access (L2 defaults): the ec2:Describe* actions do not support resource-level permissions, and the ENI ARNs for ec2:CreateNetworkInterface, ec2:DeleteNetworkInterface, and ec2:CreateNetworkInterfacePermission are unknown until CodeBuild creates them (the permission grant is conditioned on the configured subnets).",
+            },
+            {
+              "applies_to": [
+                "Resource::*",
+              ],
+              "id": "AwsSolutions-IAM5",
+              "reason": "ecr:GetAuthorizationToken is account-scoped and cannot target a resource; it is required to pull the base image from ECR.",
             },
           ],
         },
@@ -594,6 +717,22 @@ exports[`ImageBuildsStack > composition matches snapshot 1`] = `
                   "Arn",
                 ],
               },
+            },
+            {
+              "Action": [
+                "ecr:BatchCheckLayerAvailability",
+                "ecr:GetDownloadUrlForLayer",
+                "ecr:BatchGetImage",
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::ImportValue": "Keycloak-ArtifactsStack:ExportsOutputFnGetAttKeycloakEcrRepositoriesAwsCliBA060F4DArn506A4F73",
+              },
+            },
+            {
+              "Action": "ecr:GetAuthorizationToken",
+              "Effect": "Allow",
+              "Resource": "*",
             },
           ],
           "Version": "2012-10-17",

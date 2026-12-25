@@ -1,6 +1,7 @@
 import { Match, Template } from 'aws-cdk-lib/assertions';
 import * as cdk from 'aws-cdk-lib/core';
 import { describe, expect, test } from 'vitest';
+import { ArtifactsStack } from '../../../../lib/stacks/artifacts/artifacts-stack.js';
 import { ImageBuildsStack } from '../../../../lib/stacks/image-builds/image-builds-stack.js';
 import { LoggingStack } from '../../../../lib/stacks/logging/logging-stack.js';
 import { NetworkStack } from '../../../../lib/stacks/network/network-stack.js';
@@ -21,17 +22,24 @@ const normalize = (stack: cdk.Stack): unknown =>
 
 describe('ImageBuildsStack', () => {
   const app = new cdk.App();
-  const { flowLogsBucket } = new LoggingStack(app, 'Keycloak-LoggingStack', {
-    env,
-  });
+  const { flowLogsBucket, serverAccessLogsBucket } = new LoggingStack(
+    app,
+    'Keycloak-LoggingStack',
+    { env }
+  );
   const { keycloakVpc } = new NetworkStack(app, 'Keycloak-NetworkStack', {
     env,
     flowLogsBucket,
   });
+  const { keycloakEcrRepositories } = new ArtifactsStack(
+    app,
+    'Keycloak-ArtifactsStack',
+    { env, serverAccessLogsBucket }
+  );
   const imageBuildsStack = new ImageBuildsStack(
     app,
     'Keycloak-ImageBuildsStack',
-    { env, keycloakVpc }
+    { env, keycloakEcrRepositories, keycloakVpc }
   );
   const template = Template.fromStack(imageBuildsStack);
 
@@ -49,6 +57,13 @@ describe('ImageBuildsStack', () => {
         VpcId: Match.anyValue(),
       },
     });
+  });
+
+  test('can pull from, but not push to, the base image repository', () => {
+    const policies = JSON.stringify(template.findResources('AWS::IAM::Policy'));
+
+    expect(policies).toContain('ecr:BatchGetImage');
+    expect(policies).not.toContain('ecr:PutImage');
   });
 
   test('only allows HTTPS egress to S3 and the VPC endpoints', () => {
