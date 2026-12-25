@@ -4,6 +4,7 @@ import { AwsSolutionsChecks } from 'cdk-nag';
 import { ArtifactsStack } from '../lib/stacks/artifacts/artifacts-stack.js';
 import { AuthenticationStack } from '../lib/stacks/auth/authentication-stack.js';
 import { DatabaseStack } from '../lib/stacks/database/database-stack.js';
+import { ImageBuildsStack } from '../lib/stacks/image-builds/image-builds-stack.js';
 import { LoggingStack } from '../lib/stacks/logging/logging-stack.js';
 import { NetworkStack } from '../lib/stacks/network/network-stack.js';
 import packageJson from '../package.json' with { type: 'json' };
@@ -48,6 +49,12 @@ const { keycloakCertificatesBucket, keycloakEcrRepositories } =
     env,
     serverAccessLogsBucket,
   });
+
+new ImageBuildsStack(app, 'Keycloak-ImageBuildsStack', {
+  description: 'Provisions the CodeBuild project that builds derived images',
+  env,
+  keycloakVpc,
+});
 
 new AuthenticationStack(app, 'Keycloak-AuthenticationStack', {
   description: 'Provisions the Keycloak authentication service',
