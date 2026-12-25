@@ -5,7 +5,8 @@
 An AWS CDK project for exploring and implementing Keycloak patterns on AWS.
 Keycloak runs on ECS Fargate behind a Network Load Balancer with TLS terminating
 on the container (NLB TCP passthrough). TLS certificates are distributed via S3
-and synced into the container by an init container at task startup.
+and synced into the container by an init container at task startup. Both
+containers use hardened images and run as a non-root user.
 
 The repo also includes a Docker Compose setup for running Keycloak locally with
 self-signed certificates, which mirrors the AWS topology.
@@ -106,6 +107,7 @@ lib/
     artifacts/    # ArtifactsStack — cert bucket and ECR repositories
     auth/         # AuthenticationStack — Keycloak on ECS Fargate behind an NLB
     database/     # DatabaseStack — Aurora PostgreSQL Serverless v2
+    image-builds/ # ImageBuildsStack — CodeBuild project for the aws-cli image
     logging/      # LoggingStack — audit trail, flow logs, security dashboard
     network/      # NetworkStack — isolated VPC, subnets, endpoints
 scripts/          # Operational scripts (upload-certs, upload-images)
@@ -121,6 +123,7 @@ test/
 | `Keycloak-NetworkStack`        | VPC and subnet infrastructure                                                  |
 | `Keycloak-DatabaseStack`       | Aurora PostgreSQL Serverless v2 cluster                                        |
 | `Keycloak-ArtifactsStack`      | TLS certificate bucket and ECR image repositories                              |
+| `Keycloak-ImageBuildsStack`    | CodeBuild project that builds the derived aws-cli image                        |
 | `Keycloak-AuthenticationStack` | ECS Fargate service, NLB, ECS cluster                                          |
 
 ### Deployment
@@ -163,18 +166,40 @@ npx tsx scripts/upload-certs.ts
 
 **5. Mirror the container images into ECR**
 
-The authentication task definition pulls the Keycloak and aws-cli images from
-private ECR repositories **by digest**, so the images must be mirrored into ECR
-before deploying `Keycloak-AuthenticationStack` — otherwise the Fargate task
-cannot pull them. The script discovers each repository by its `keycloak:name`
-tag and copies the pinned images using `skopeo` (default) or `docker`
-(`IMAGE_COPY_TOOL=docker`). Requires the same AWS credentials as above.
+The Keycloak image is pulled from a private ECR repository **by digest**, and
+the aws-cli image is the base for the image built in the next step, so both must
+be mirrored into ECR first. The script discovers each repository by its
+`keycloak:name` tag and copies the pinned images using `skopeo` (default) or
+`docker` (`IMAGE_COPY_TOOL=docker`). Requires the same AWS credentials as above.
 
 ```bash
 npx tsx scripts/upload-images.ts
 ```
 
-**6. Deploy the authentication stack**
+**6. Build the derived aws-cli image**
+
+The init container runs as a non-root user, which cannot write to a Fargate bind
+mount by default. This CodeBuild project adds a `/certs` volume owned by that
+user to the mirrored aws-cli image, and pushes the result to its own ECR
+repository.
+
+```bash
+npx cdk deploy Keycloak-ImageBuildsStack --require-approval never
+
+aws codebuild start-build --region us-east-1 --project-name "$(
+  aws codebuild list-projects --region us-east-1 --output text \
+    --query "projects[?starts_with(@, 'AwsCliImageBuildProject')] | [0]"
+)"
+```
+
+When the build succeeds, copy the `sha256:…` digest printed by `docker push` at
+the end of its log into `awsCliWithVolumeImageDigest` in
+`lib/stacks/auth/keycloak/keycloak-ecs-cluster/keycloak-task-definition.ts`.
+Every build produces a new digest, so this is needed after each build you want
+to use, including the first one in a new environment. The repository keeps only
+the 10 newest images.
+
+**7. Deploy the authentication stack**
 
 ```bash
 npx cdk deploy Keycloak-AuthenticationStack --require-approval never
@@ -232,18 +257,20 @@ synthesis. Synthesis fails on any unaddressed violation.
 
 ### Suppressed findings
 
-| Finding                   | Construct                | Reason                                                                                                                   |
-| ------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
-| `AwsSolutions-RDS6`       | `KeycloakCluster`        | IAM authentication disabled; Keycloak requires username/password.                                                        |
-| `AwsSolutions-RDS10`      | `KeycloakCluster`        | Deletion protection disabled for non-production workload.                                                                |
-| `AwsSolutions-SMG4`       | `KeycloakCluster`        | Automatic secret rotation disabled for non-production workload.                                                          |
-| `AwsSolutions-IAM5`       | `KeycloakTaskDefinition` | Task role needs read access to all objects in the certificates bucket.                                                   |
-| `AwsSolutions-IAM5`       | `KeycloakTaskDefinition` | Execution role: `ecr:GetAuthorizationToken` is account-scoped and required to pull images from ECR.                      |
-| `AwsSolutions-ECS2`       | `KeycloakTaskDefinition` | Non-sensitive Keycloak config (DB URL, port, TLS paths) passed as plaintext. Secrets use Secrets Manager.                |
-| `AwsSolutions-SMG4`       | `KeycloakTaskDefinition` | Admin bootstrap secret rotation disabled for non-production workload.                                                    |
-| `AwsSolutions-EC23`       | `KeycloakNlb`            | NLB is internet-facing and must accept inbound HTTPS traffic on port 443 from any IP.                                    |
-| `CdkNagValidationFailure` | `KeycloakVpcEndpoints`   | EC23 cannot evaluate the VPC-CIDR ingress (a CloudFormation token); access is restricted to the VPC CIDR, not 0.0.0.0/0. |
-| `AwsSolutions-S1`         | `SecureLogBucket`        | Log-destination bucket cannot send access logs to itself without a circular dependency.                                  |
+| Finding                   | Construct                 | Reason                                                                                                                   |
+| ------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `AwsSolutions-RDS6`       | `KeycloakCluster`         | IAM authentication disabled; Keycloak requires username/password.                                                        |
+| `AwsSolutions-RDS10`      | `KeycloakCluster`         | Deletion protection disabled for non-production workload.                                                                |
+| `AwsSolutions-SMG4`       | `KeycloakCluster`         | Automatic secret rotation disabled for non-production workload.                                                          |
+| `AwsSolutions-IAM5`       | `KeycloakTaskDefinition`  | Task role needs read access to all objects in the certificates bucket.                                                   |
+| `AwsSolutions-IAM5`       | `KeycloakTaskDefinition`  | Execution role: `ecr:GetAuthorizationToken` is account-scoped and required to pull images from ECR.                      |
+| `AwsSolutions-ECS2`       | `KeycloakTaskDefinition`  | Non-sensitive Keycloak config (DB URL, port, TLS paths) passed as plaintext. Secrets use Secrets Manager.                |
+| `AwsSolutions-SMG4`       | `KeycloakTaskDefinition`  | Admin bootstrap secret rotation disabled for non-production workload.                                                    |
+| `AwsSolutions-EC23`       | `KeycloakNlb`             | NLB is internet-facing and must accept inbound HTTPS traffic on port 443 from any IP.                                    |
+| `CdkNagValidationFailure` | `KeycloakVpcEndpoints`    | EC23 cannot evaluate the VPC-CIDR ingress (a CloudFormation token); access is restricted to the VPC CIDR, not 0.0.0.0/0. |
+| `AwsSolutions-IAM5`       | `BaselineProject`         | Wildcards generated by the CodeBuild L2: scoped to the project's key, logs, and reports, or required for VPC access.     |
+| `AwsSolutions-IAM5`       | `AwsCliImageBuildProject` | `ecr:GetAuthorizationToken` is account-scoped and required to pull from and push to ECR.                                 |
+| `AwsSolutions-S1`         | `SecureLogBucket`         | Log-destination bucket cannot send access logs to itself without a circular dependency.                                  |
 
 ## CI
 

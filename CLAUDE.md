@@ -8,11 +8,13 @@ code in this repository.
 This is an AWS CDK TypeScript project. The CDK app is executed directly from
 TypeScript via `tsx` (no compile step needed at runtime).
 
-- **`bin/aws-cdk-keycloak.ts`** — CDK app entry point; instantiates the five
+- **`bin/aws-cdk-keycloak.ts`** — CDK app entry point; instantiates the six
   stacks and wires their cross-stack dependencies.
 - **`lib/constructs/`** — Reusable, security-hardened constructs grouped by
   service. Each `Secure*` construct extends its CDK L2 with the project's
   baseline (KMS encryption, blocked public access, scan-on-push, and similar).
+  - **`lib/constructs/codebuild/`** — `BaselineProject` (privileged mode is off
+    unless a project opts in)
   - **`lib/constructs/ecr/`** — `SecureEcrRepository`
   - **`lib/constructs/kms/`** — `SecureKey`
   - **`lib/constructs/lambda/`** — `SecureNodejsFunction`
@@ -27,11 +29,17 @@ TypeScript via `tsx` (no compile step needed at runtime).
   - **`lib/stacks/database/`** — `DatabaseStack` (Aurora PostgreSQL Serverless
     v2 cluster)
   - **`lib/stacks/artifacts/`** — `ArtifactsStack` (TLS certificate bucket and
-    the Keycloak/aws-cli ECR repositories)
+    the ECR repositories: the mirrored Keycloak and aws-cli images, and the
+    derived aws-cli image)
+  - **`lib/stacks/image-builds/`** — `ImageBuildsStack` (CodeBuild project that
+    builds the derived aws-cli image with Docker, inside the isolated VPC)
   - **`lib/stacks/logging/`** — `LoggingStack` (CloudTrail audit trail, VPC flow
     logs, S3 server access logs, and a CloudWatch security dashboard)
   - **`lib/stacks/auth/`** — `AuthenticationStack` (Keycloak on ECS Fargate
-    behind an NLB; pulls its images from ECR by digest)
+    behind an NLB; pulls its images from ECR by digest). Both containers run as
+    the non-root user `65532` and share the certificates through a bind mount.
+    The derived aws-cli image declares `/certs` as a `VOLUME` owned by that
+    user, which is what makes the bind mount writable without root.
 - **`scripts/`** — Operational scripts run outside CDK.
   - **`scripts/upload-certs.ts`** — Discovers the Keycloak certificates bucket
     by its `keycloak:name` tag and uploads all files from `certs/`. Requires AWS
@@ -43,11 +51,22 @@ TypeScript via `tsx` (no compile step needed at runtime).
     `keycloak:name` tag. Requires AWS credentials (as above) and a registry copy
     tool — `skopeo` (default) or Docker Buildx (`docker buildx`, set
     `IMAGE_COPY_TOOL=docker`). Must run after `Keycloak-ArtifactsStack` (which
-    creates the repositories) and before `Keycloak-AuthenticationStack` (whose
-    task definition pulls the images by digest). Run with
-    `npx tsx scripts/upload-images.ts`.
+    creates the repositories) and before both the `Keycloak-ImageBuildsStack`
+    build (which uses the aws-cli image as its base) and
+    `Keycloak-AuthenticationStack` (which pulls the Keycloak image by digest).
+    Run with `npx tsx scripts/upload-images.ts`.
 - **`test/unit/`** — Vitest unit tests. CDK stack assertions use
   `aws-cdk-lib/assertions` (`Template.fromStack`).
+
+### Image digests
+
+Images are pinned by digest in more than one place, so update them together:
+
+- **aws-cli base** — `scripts/upload-images.ts` and `AwsCliImageBuildProject`.
+  Changing it requires a new build.
+- **Derived aws-cli** - `KeycloakTaskDefinition`. Set it to the digest printed
+  by the build's `docker push`.
+- **Keycloak** — `scripts/upload-images.ts` and `KeycloakTaskDefinition`.
 
 `tsconfig.json` has `noEmit: true` — TypeScript is used for type-checking only.
 The CDK CLI runs the app via `npx tsx` (configured in `cdk.json`).
