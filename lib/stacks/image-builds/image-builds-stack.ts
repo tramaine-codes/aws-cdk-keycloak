@@ -13,8 +13,12 @@ export class ImageBuildsStack extends cdk.Stack {
   constructor(scope: Construct, id: string, props: ImageBuildsStackProps) {
     super(scope, id, props);
 
+    const { awsCliEcrRepository, awsCliWithVolumeEcrRepository } =
+      props.keycloakEcrRepositories;
+
     new AwsCliImageBuildProject(this, 'AwsCliImageBuildProject', {
-      awsCliEcrRepository: props.keycloakEcrRepositories.awsCliEcrRepository,
+      awsCliEcrRepository,
+      awsCliWithVolumeEcrRepository,
       keycloakVpc: props.keycloakVpc,
     });
   }

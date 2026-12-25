@@ -44,7 +44,7 @@ exports[`ImageBuildsStack > composition matches snapshot 1`] = `
                 "Resource::*",
               ],
               "id": "AwsSolutions-IAM5",
-              "reason": "ecr:GetAuthorizationToken is account-scoped and cannot target a resource; it is required to pull the base image from ECR.",
+              "reason": "ecr:GetAuthorizationToken is account-scoped and cannot target a resource; it is required to pull the base image from, and push the built image to, ECR.",
             },
           ],
         },
@@ -154,6 +154,52 @@ exports[`ImageBuildsStack > composition matches snapshot 1`] = `
                 ],
               },
             },
+            {
+              "Name": "IMAGE_REPOSITORY",
+              "Type": "PLAINTEXT",
+              "Value": {
+                "Fn::Join": [
+                  "",
+                  [
+                    {
+                      "Fn::Select": [
+                        4,
+                        {
+                          "Fn::Split": [
+                            ":",
+                            {
+                              "Fn::ImportValue": "Keycloak-ArtifactsStack:ExportsOutputFnGetAttKeycloakEcrRepositoriesAwsCliWithVolumeC1AED6E6Arn78171D8F",
+                            },
+                          ],
+                        },
+                      ],
+                    },
+                    ".dkr.ecr.",
+                    {
+                      "Fn::Select": [
+                        3,
+                        {
+                          "Fn::Split": [
+                            ":",
+                            {
+                              "Fn::ImportValue": "Keycloak-ArtifactsStack:ExportsOutputFnGetAttKeycloakEcrRepositoriesAwsCliWithVolumeC1AED6E6Arn78171D8F",
+                            },
+                          ],
+                        },
+                      ],
+                    },
+                    ".",
+                    {
+                      "Ref": "AWS::URLSuffix",
+                    },
+                    "/",
+                    {
+                      "Fn::ImportValue": "Keycloak-ArtifactsStack:ExportsOutputRefKeycloakEcrRepositoriesAwsCliWithVolumeC1AED6E6FBB9AF00",
+                    },
+                  ],
+                ],
+              },
+            },
           ],
           "HostKernel": "LINUX_KERNEL_6",
           "Image": "aws/codebuild/amazonlinux-x86_64-standard:6.0",
@@ -188,8 +234,10 @@ exports[`ImageBuildsStack > composition matches snapshot 1`] = `
       "commands": [
         "mkdir certs",
         "cat > Dockerfile <<'EOF'\\n\\nARG BASE_IMAGE\\nFROM $BASE_IMAGE\\nCOPY --chown=65532:65532 --chmod=0700 certs /certs\\nVOLUME [\\"/certs\\"]\\nUSER 65532\\nEOF",
-        "docker build --build-arg BASE_IMAGE --tag aws-cli .",
-        "docker image inspect aws-cli --format '{{json .Config}}'"
+        "export IMAGE=\\"$IMAGE_REPOSITORY:$CODEBUILD_BUILD_NUMBER\\"",
+        "docker build --build-arg BASE_IMAGE --tag \\"$IMAGE\\" .",
+        "docker image inspect \\"$IMAGE\\" --format '{{json .Config}}'",
+        "docker push \\"$IMAGE\\""
       ]
     }
   },
@@ -253,7 +301,7 @@ exports[`ImageBuildsStack > composition matches snapshot 1`] = `
                 "Resource::*",
               ],
               "id": "AwsSolutions-IAM5",
-              "reason": "ecr:GetAuthorizationToken is account-scoped and cannot target a resource; it is required to pull the base image from ECR.",
+              "reason": "ecr:GetAuthorizationToken is account-scoped and cannot target a resource; it is required to pull the base image from, and push the built image to, ECR.",
             },
           ],
         },
@@ -486,7 +534,7 @@ exports[`ImageBuildsStack > composition matches snapshot 1`] = `
                 "Resource::*",
               ],
               "id": "AwsSolutions-IAM5",
-              "reason": "ecr:GetAuthorizationToken is account-scoped and cannot target a resource; it is required to pull the base image from ECR.",
+              "reason": "ecr:GetAuthorizationToken is account-scoped and cannot target a resource; it is required to pull the base image from, and push the built image to, ECR.",
             },
           ],
         },
@@ -538,7 +586,7 @@ exports[`ImageBuildsStack > composition matches snapshot 1`] = `
                 "Resource::*",
               ],
               "id": "AwsSolutions-IAM5",
-              "reason": "ecr:GetAuthorizationToken is account-scoped and cannot target a resource; it is required to pull the base image from ECR.",
+              "reason": "ecr:GetAuthorizationToken is account-scoped and cannot target a resource; it is required to pull the base image from, and push the built image to, ECR.",
             },
           ],
         },
@@ -733,6 +781,19 @@ exports[`ImageBuildsStack > composition matches snapshot 1`] = `
               "Action": "ecr:GetAuthorizationToken",
               "Effect": "Allow",
               "Resource": "*",
+            },
+            {
+              "Action": [
+                "ecr:CompleteLayerUpload",
+                "ecr:UploadLayerPart",
+                "ecr:InitiateLayerUpload",
+                "ecr:BatchCheckLayerAvailability",
+                "ecr:PutImage",
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::ImportValue": "Keycloak-ArtifactsStack:ExportsOutputFnGetAttKeycloakEcrRepositoriesAwsCliWithVolumeC1AED6E6Arn78171D8F",
+              },
             },
           ],
           "Version": "2012-10-17",

@@ -8,6 +8,7 @@ import type { KeycloakVpc } from '../../network/keycloak-vpc/keycloak-vpc.js';
 
 interface AwsCliImageBuildProjectProps {
   readonly awsCliEcrRepository: ecr.IRepository;
+  readonly awsCliWithVolumeEcrRepository: ecr.IRepository;
   readonly keycloakVpc: KeycloakVpc;
 }
 
@@ -29,6 +30,7 @@ USER 65532`;
     id: string,
     {
       awsCliEcrRepository,
+      awsCliWithVolumeEcrRepository,
       keycloakVpc: {
         applicationSubnets,
         s3PrefixListId,
@@ -62,8 +64,10 @@ USER 65532`;
             commands: [
               'mkdir certs',
               `cat > Dockerfile <<'EOF'\n${AwsCliImageBuildProject.DOCKERFILE}\nEOF`,
-              'docker build --build-arg BASE_IMAGE --tag aws-cli .',
-              "docker image inspect aws-cli --format '{{json .Config}}'",
+              'export IMAGE="$IMAGE_REPOSITORY:$CODEBUILD_BUILD_NUMBER"',
+              'docker build --build-arg BASE_IMAGE --tag "$IMAGE" .',
+              `docker image inspect "$IMAGE" --format '{{json .Config}}'`,
+              'docker push "$IMAGE"',
             ],
           },
         },
@@ -74,6 +78,9 @@ USER 65532`;
           value: `${awsCliEcrRepository.repositoryUri}@${AwsCliImageBuildProject.BASE_IMAGE_DIGEST}`,
         },
         BASE_IMAGE_REGISTRY: { value: awsCliEcrRepository.registryUri },
+        IMAGE_REPOSITORY: {
+          value: awsCliWithVolumeEcrRepository.repositoryUri,
+        },
       },
       environment: { privileged: true },
       keyAlias: 'alias/keycloak/codebuild/aws-cli-image-build',
@@ -83,6 +90,7 @@ USER 65532`;
       vpc,
     });
     awsCliEcrRepository.grantPull(project);
+    awsCliWithVolumeEcrRepository.grantPush(project);
 
     NagSuppressions.addResourceSuppressions(
       project,
@@ -91,7 +99,7 @@ USER 65532`;
           appliesTo: ['Resource::*'],
           id: 'AwsSolutions-IAM5',
           reason:
-            'ecr:GetAuthorizationToken is account-scoped and cannot target a resource; it is required to pull the base image from ECR.',
+            'ecr:GetAuthorizationToken is account-scoped and cannot target a resource; it is required to pull the base image from, and push the built image to, ECR.',
         },
       ],
       true

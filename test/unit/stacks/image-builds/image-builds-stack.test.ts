@@ -59,11 +59,19 @@ describe('ImageBuildsStack', () => {
     });
   });
 
-  test('can pull from, but not push to, the base image repository', () => {
-    const policies = JSON.stringify(template.findResources('AWS::IAM::Policy'));
+  test('can only push to the derived image repository', () => {
+    const { awsCliWithVolumeEcrRepository } = keycloakEcrRepositories;
+    const statements = Object.values(
+      template.findResources('AWS::IAM::Policy')
+    ).flatMap(({ Properties }) => Properties.PolicyDocument.Statement);
+    const pushStatements = statements.filter(({ Action }) =>
+      [Action].flat().includes('ecr:PutImage')
+    );
 
-    expect(policies).toContain('ecr:BatchGetImage');
-    expect(policies).not.toContain('ecr:PutImage');
+    expect(pushStatements).toHaveLength(1);
+    expect(pushStatements[0].Resource).toEqual(
+      imageBuildsStack.resolve(awsCliWithVolumeEcrRepository.repositoryArn)
+    );
   });
 
   test('only allows HTTPS egress to S3 and the VPC endpoints', () => {
