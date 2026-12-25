@@ -39,7 +39,10 @@ TypeScript via `tsx` (no compile step needed at runtime).
     behind an NLB; pulls its images from ECR by digest). Both containers run as
     the non-root user `65532` and share the certificates through a bind mount.
     The derived aws-cli image declares `/certs` as a `VOLUME` owned by that
-    user, which is what makes the bind mount writable without root.
+    user, which is what makes the bind mount writable without root. Two tasks,
+    one per AZ, form an Infinispan cluster: they discover each other through the
+    database (`jdbc-ping`) and talk over ports 7800 and 57800. The Aurora
+    cluster has a single instance, so the database is not yet multi-AZ.
 - **`scripts/`** — Operational scripts run outside CDK.
   - **`scripts/upload-certs.ts`** — Discovers the Keycloak certificates bucket
     by its `keycloak:name` tag and uploads all files from `certs/`. Requires AWS

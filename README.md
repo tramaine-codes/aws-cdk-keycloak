@@ -6,7 +6,8 @@ An AWS CDK project for exploring and implementing Keycloak patterns on AWS.
 Keycloak runs on ECS Fargate behind a Network Load Balancer with TLS terminating
 on the container (NLB TCP passthrough). TLS certificates are distributed via S3
 and synced into the container by an init container at task startup. Both
-containers use hardened images and run as a non-root user.
+containers use hardened images and run as a non-root user. Two Keycloak tasks,
+one per availability zone, form a cluster and share sessions.
 
 The repo also includes a Docker Compose setup for running Keycloak locally with
 self-signed certificates, which mirrors the AWS topology.
@@ -193,7 +194,7 @@ aws codebuild start-build --region us-east-1 --project-name "$(
 ```
 
 When the build succeeds, copy the `sha256:…` digest printed by `docker push` at
-the end of its log into `awsCliWithVolumeImageDigest` in
+the end of its log into `AWS_CLI_WITH_VOLUME_IMAGE_DIGEST` in
 `lib/stacks/auth/keycloak/keycloak-ecs-cluster/keycloak-task-definition.ts`.
 Every build produces a new digest, so this is needed after each build you want
 to use, including the first one in a new environment. The repository keeps only
