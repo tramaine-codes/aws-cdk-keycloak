@@ -506,7 +506,7 @@ exports[`AuthenticationStack > composition matches snapshot 1`] = `
                   ],
                 ],
               },
-              "/opt/keycloak/conf/certs",
+              "/certs",
             ],
             "Essential": false,
             "Image": {
@@ -520,7 +520,7 @@ exports[`AuthenticationStack > composition matches snapshot 1`] = `
                         "Fn::Split": [
                           ":",
                           {
-                            "Fn::ImportValue": "Keycloak-ArtifactsStack:ExportsOutputFnGetAttKeycloakEcrRepositoriesAwsCliBA060F4DArn506A4F73",
+                            "Fn::ImportValue": "Keycloak-ArtifactsStack:ExportsOutputFnGetAttKeycloakEcrRepositoriesAwsCliWithVolumeC1AED6E6Arn78171D8F",
                           },
                         ],
                       },
@@ -534,7 +534,7 @@ exports[`AuthenticationStack > composition matches snapshot 1`] = `
                         "Fn::Split": [
                           ":",
                           {
-                            "Fn::ImportValue": "Keycloak-ArtifactsStack:ExportsOutputFnGetAttKeycloakEcrRepositoriesAwsCliBA060F4DArn506A4F73",
+                            "Fn::ImportValue": "Keycloak-ArtifactsStack:ExportsOutputFnGetAttKeycloakEcrRepositoriesAwsCliWithVolumeC1AED6E6Arn78171D8F",
                           },
                         ],
                       },
@@ -546,7 +546,7 @@ exports[`AuthenticationStack > composition matches snapshot 1`] = `
                   },
                   "/",
                   {
-                    "Fn::ImportValue": "Keycloak-ArtifactsStack:ExportsOutputRefKeycloakEcrRepositoriesAwsCliBA060F4D86657DB6",
+                    "Fn::ImportValue": "Keycloak-ArtifactsStack:ExportsOutputRefKeycloakEcrRepositoriesAwsCliWithVolumeC1AED6E6FBB9AF00",
                   },
                   "@sha256:HASH",
                 ],
@@ -564,12 +564,13 @@ exports[`AuthenticationStack > composition matches snapshot 1`] = `
             },
             "MountPoints": [
               {
-                "ContainerPath": "/opt/keycloak/conf/certs",
+                "ContainerPath": "/certs",
                 "ReadOnly": false,
                 "SourceVolume": "certs",
               },
             ],
             "Name": "init-certs",
+            "User": "65532",
           },
           {
             "Command": [
@@ -742,6 +743,7 @@ exports[`AuthenticationStack > composition matches snapshot 1`] = `
                 },
               },
             ],
+            "User": "65532",
           },
         ],
         "Cpu": "512",
@@ -856,7 +858,7 @@ exports[`AuthenticationStack > composition matches snapshot 1`] = `
               ],
               "Effect": "Allow",
               "Resource": {
-                "Fn::ImportValue": "Keycloak-ArtifactsStack:ExportsOutputFnGetAttKeycloakEcrRepositoriesAwsCliBA060F4DArn506A4F73",
+                "Fn::ImportValue": "Keycloak-ArtifactsStack:ExportsOutputFnGetAttKeycloakEcrRepositoriesAwsCliWithVolumeC1AED6E6Arn78171D8F",
               },
             },
             {

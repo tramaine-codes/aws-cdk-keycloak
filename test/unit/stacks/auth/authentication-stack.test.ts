@@ -1,4 +1,4 @@
-import { Template } from 'aws-cdk-lib/assertions';
+import { Match, Template } from 'aws-cdk-lib/assertions';
 import * as cdk from 'aws-cdk-lib/core';
 import { describe, expect, test } from 'vitest';
 import { ArtifactsStack } from '../../../../lib/stacks/artifacts/artifacts-stack.js';
@@ -57,5 +57,37 @@ describe('AuthenticationStack', () => {
 
   test('composition matches snapshot', () => {
     expect(normalize(authenticationStack)).toMatchSnapshot();
+  });
+
+  test('hands certificates from init-certs to keycloak without root', () => {
+    Template.fromStack(authenticationStack).hasResourceProperties(
+      'AWS::ECS::TaskDefinition',
+      {
+        ContainerDefinitions: [
+          Match.objectLike({
+            MountPoints: [
+              {
+                ContainerPath: '/certs',
+                ReadOnly: false,
+                SourceVolume: 'certs',
+              },
+            ],
+            Name: 'init-certs',
+            User: '65532',
+          }),
+          Match.objectLike({
+            MountPoints: [
+              {
+                ContainerPath: '/opt/keycloak/conf/certs',
+                ReadOnly: true,
+                SourceVolume: 'certs',
+              },
+            ],
+            Name: 'keycloak',
+            User: '65532',
+          }),
+        ],
+      }
+    );
   });
 });

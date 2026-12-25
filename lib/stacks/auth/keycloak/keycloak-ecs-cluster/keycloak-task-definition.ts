@@ -11,12 +11,6 @@ import { BaselineLogGroup } from '../../../../constructs/logs/baseline-log-group
 import type { KeycloakEcrRepositories } from '../../../artifacts/keycloak-ecr-repositories/keycloak-ecr-repositories.js';
 import type { KeycloakCluster } from '../../../database/keycloak-cluster/keycloak-cluster.js';
 
-// Pinned multi-arch index digests; mirrored into ECR by scripts/upload-images.ts.
-const awsCliImageDigest =
-  'sha256:f3f11883515ce1a633b6e2fa3bc78e62965ae63c3096c220c73aeb05c3b67411';
-const keycloakImageDigest =
-  'sha256:4b25ddb96577e88c146980a9801d5a63419021d1d37cbd99348b479c40c15fc4';
-
 interface KeycloakTaskDefinitionProps {
   readonly certificatesBucket: s3.IBucket;
   readonly databaseCluster: KeycloakCluster;
@@ -25,10 +19,18 @@ interface KeycloakTaskDefinitionProps {
 }
 
 export class KeycloakTaskDefinition extends Construct {
-  readonly taskDefinition: ecs.FargateTaskDefinition;
+  private static readonly AWS_CLI_WITH_VOLUME_IMAGE_DIGEST =
+    'sha256:0b8c2c243c2f2a61bacc67734f4e7224b96b9ef3188c30386bbc8e1f854b81b8';
+  private static readonly KEYCLOAK_IMAGE_DIGEST =
+    'sha256:4b25ddb96577e88c146980a9801d5a63419021d1d37cbd99348b479c40c15fc4';
 
-  private readonly certsMountPath = '/opt/keycloak/conf/certs';
-  private readonly certsVolumeName = 'certs';
+  private static readonly CERTS_VOLUME_NAME = 'certs';
+  private static readonly INIT_CERTS_MOUNT_PATH = '/certs';
+  private static readonly KEYCLOAK_CERTS_MOUNT_PATH =
+    '/opt/keycloak/conf/certs';
+  private static readonly NON_ROOT_USER = '65532';
+
+  readonly taskDefinition: ecs.FargateTaskDefinition;
 
   constructor(
     scope: Construct,
@@ -38,7 +40,7 @@ export class KeycloakTaskDefinition extends Construct {
     super(scope, id);
 
     const { certificatesBucket, databaseCluster, hostname } = props;
-    const { awsCliEcrRepository, keycloakEcrRepository } =
+    const { awsCliWithVolumeEcrRepository, keycloakEcrRepository } =
       props.keycloakEcrRepositories;
 
     const taskRole = new iam.Role(this, 'TaskRole', {
@@ -56,14 +58,16 @@ export class KeycloakTaskDefinition extends Construct {
       }
     );
 
-    this.taskDefinition.addVolume({ name: this.certsVolumeName });
+    this.taskDefinition.addVolume({
+      name: KeycloakTaskDefinition.CERTS_VOLUME_NAME,
+    });
 
     const logGroup = new BaselineLogGroup(this, 'LogGroup', {
       keyAlias: 'alias/keycloak/logs/keycloak-task',
     });
 
     const initContainer = this.addInitContainer(
-      awsCliEcrRepository,
+      awsCliWithVolumeEcrRepository,
       certificatesBucket,
       logGroup
     );
@@ -114,27 +118,34 @@ export class KeycloakTaskDefinition extends Construct {
   }
 
   private addInitContainer(
-    awsCliRepository: ecr.IRepository,
+    awsCliWithVolumeRepository: ecr.IRepository,
     { bucketName }: s3.IBucket,
     logGroup: logs.ILogGroup
   ): ecs.ContainerDefinition {
     const initContainer = this.taskDefinition.addContainer('init-certs', {
-      command: ['aws', 's3', 'sync', `s3://${bucketName}`, this.certsMountPath],
+      command: [
+        'aws',
+        's3',
+        'sync',
+        `s3://${bucketName}`,
+        KeycloakTaskDefinition.INIT_CERTS_MOUNT_PATH,
+      ],
       essential: false,
       image: ecs.ContainerImage.fromEcrRepository(
-        awsCliRepository,
-        awsCliImageDigest
+        awsCliWithVolumeRepository,
+        KeycloakTaskDefinition.AWS_CLI_WITH_VOLUME_IMAGE_DIGEST
       ),
       logging: ecs.LogDrivers.awsLogs({
         logGroup,
         streamPrefix: 'init-certs',
       }),
+      user: KeycloakTaskDefinition.NON_ROOT_USER,
     });
 
     initContainer.addMountPoints({
-      containerPath: this.certsMountPath,
+      containerPath: KeycloakTaskDefinition.INIT_CERTS_MOUNT_PATH,
       readOnly: false,
-      sourceVolume: this.certsVolumeName,
+      sourceVolume: KeycloakTaskDefinition.CERTS_VOLUME_NAME,
     });
 
     return initContainer;
@@ -172,12 +183,12 @@ export class KeycloakTaskDefinition extends Construct {
         KC_HEALTH_ENABLED: 'true',
         KC_HOSTNAME: hostname,
         KC_HTTP_ENABLED: 'true',
-        KC_HTTPS_CERTIFICATE_FILE: `${this.certsMountPath}/upstream.cert.pem`,
-        KC_HTTPS_CERTIFICATE_KEY_FILE: `${this.certsMountPath}/upstream.key.pem`,
+        KC_HTTPS_CERTIFICATE_FILE: `${KeycloakTaskDefinition.KEYCLOAK_CERTS_MOUNT_PATH}/upstream.cert.pem`,
+        KC_HTTPS_CERTIFICATE_KEY_FILE: `${KeycloakTaskDefinition.KEYCLOAK_CERTS_MOUNT_PATH}/upstream.key.pem`,
       },
       image: ecs.ContainerImage.fromEcrRepository(
         keycloakRepository,
-        keycloakImageDigest
+        KeycloakTaskDefinition.KEYCLOAK_IMAGE_DIGEST
       ),
       logging: ecs.LogDrivers.awsLogs({
         logGroup,
@@ -191,12 +202,13 @@ export class KeycloakTaskDefinition extends Construct {
           'password'
         ),
       },
+      user: KeycloakTaskDefinition.NON_ROOT_USER,
     });
 
     keycloakContainer.addMountPoints({
-      containerPath: this.certsMountPath,
+      containerPath: KeycloakTaskDefinition.KEYCLOAK_CERTS_MOUNT_PATH,
       readOnly: true,
-      sourceVolume: this.certsVolumeName,
+      sourceVolume: KeycloakTaskDefinition.CERTS_VOLUME_NAME,
     });
 
     keycloakContainer.addContainerDependencies({
