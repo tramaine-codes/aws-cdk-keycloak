@@ -1,4 +1,4 @@
-import { Match, Template } from 'aws-cdk-lib/assertions';
+import { Capture, Match, Template } from 'aws-cdk-lib/assertions';
 import * as cdk from 'aws-cdk-lib/core';
 import { describe, expect, test } from 'vitest';
 import { ArtifactsStack } from '../../../../lib/stacks/artifacts/artifacts-stack.js';
@@ -57,6 +57,70 @@ describe('AuthenticationStack', () => {
 
   test('composition matches snapshot', () => {
     expect(normalize(authenticationStack)).toMatchSnapshot();
+  });
+
+  test('keeps a clustered Keycloak task running in each of two AZs', () => {
+    const template = Template.fromStack(authenticationStack);
+
+    expect(keycloakVpc.applicationSubnets).toHaveLength(2);
+    template.hasResourceProperties('AWS::ECS::Service', {
+      AvailabilityZoneRebalancing: 'ENABLED',
+      DeploymentConfiguration: Match.objectLike({ MinimumHealthyPercent: 100 }),
+      DesiredCount: 2,
+      NetworkConfiguration: {
+        AwsvpcConfiguration: Match.objectLike({
+          Subnets: keycloakVpc.applicationSubnets.map(({ subnetId }) =>
+            authenticationStack.resolve(subnetId)
+          ),
+        }),
+      },
+    });
+    template.hasResourceProperties('AWS::ECS::TaskDefinition', {
+      ContainerDefinitions: Match.arrayWith([
+        Match.objectLike({
+          Environment: Match.arrayWith([{ Name: 'KC_CACHE', Value: 'ispn' }]),
+          Name: 'keycloak',
+        }),
+      ]),
+    });
+  });
+
+  test.each([7800, 57800])(
+    'lets Keycloak tasks reach each other on %i',
+    (port) => {
+      const template = Template.fromStack(authenticationStack);
+      const self = new Capture();
+      template.hasResourceProperties('AWS::EC2::SecurityGroupIngress', {
+        FromPort: port,
+        GroupId: self,
+        SourceSecurityGroupId: Match.anyValue(),
+        ToPort: port,
+      });
+
+      template.hasResourceProperties('AWS::EC2::SecurityGroupIngress', {
+        FromPort: port,
+        GroupId: self.asObject(),
+        SourceSecurityGroupId: self.asObject(),
+        ToPort: port,
+      });
+      template.hasResourceProperties('AWS::EC2::SecurityGroupEgress', {
+        DestinationSecurityGroupId: self.asObject(),
+        FromPort: port,
+        GroupId: self.asObject(),
+        ToPort: port,
+      });
+    }
+  );
+
+  test('balances traffic across AZs', () => {
+    Template.fromStack(authenticationStack).hasResourceProperties(
+      'AWS::ElasticLoadBalancingV2::LoadBalancer',
+      {
+        LoadBalancerAttributes: Match.arrayWith([
+          { Key: 'load_balancing.cross_zone.enabled', Value: 'true' },
+        ]),
+      }
+    );
   });
 
   test('hands certificates from init-certs to keycloak without root', () => {

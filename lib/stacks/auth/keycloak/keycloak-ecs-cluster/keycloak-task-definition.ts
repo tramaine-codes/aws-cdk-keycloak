@@ -174,7 +174,7 @@ export class KeycloakTaskDefinition extends Construct {
       command: ['start'],
       environment: {
         KC_BOOTSTRAP_ADMIN_USERNAME: 'admin',
-        KC_CACHE: 'local',
+        KC_CACHE: 'ispn',
         KC_DB: 'postgres',
         KC_DB_URL_DATABASE: 'keycloak',
         KC_DB_URL_HOST: databaseHostname,

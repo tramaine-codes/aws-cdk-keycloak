@@ -34,6 +34,7 @@ export class KeycloakNlb extends Construct {
     this.securityGroup.addIngressRule(ec2.Peer.anyIpv4(), ec2.Port.tcp(443));
 
     this.nlb = new elbv2.NetworkLoadBalancer(this, 'Nlb', {
+      crossZoneEnabled: true,
       internetFacing: true,
       loadBalancerName: 'keycloak-nlb',
       securityGroups: [this.securityGroup],

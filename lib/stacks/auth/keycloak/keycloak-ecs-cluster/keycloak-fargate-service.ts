@@ -48,12 +48,24 @@ export class KeycloakFargateService extends Construct {
       ec2.Port.HTTPS
     );
 
+    [7800, 57800].forEach((port) => {
+      this.serviceSecurityGroup.addIngressRule(
+        this.serviceSecurityGroup,
+        ec2.Port.tcp(port)
+      );
+      this.serviceSecurityGroup.addEgressRule(
+        this.serviceSecurityGroup,
+        ec2.Port.tcp(port)
+      );
+    });
+
     const service = new ecs.FargateService(this, 'FargateService', {
+      availabilityZoneRebalancing: ecs.AvailabilityZoneRebalancing.ENABLED,
       circuitBreaker: { rollback: true },
       cluster,
-      desiredCount: 1,
+      desiredCount: 2,
       healthCheckGracePeriod: cdk.Duration.minutes(10),
-      minHealthyPercent: 0,
+      minHealthyPercent: 100,
       securityGroups: [this.serviceSecurityGroup],
       taskDefinition,
       vpcSubnets: { subnets: [...applicationSubnets] },

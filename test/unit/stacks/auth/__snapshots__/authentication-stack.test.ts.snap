@@ -148,6 +148,7 @@ exports[`AuthenticationStack > composition matches snapshot 1`] = `
         "KeycloakKeycloakTaskDefinitionTaskRole743056A1",
       ],
       "Properties": {
+        "AvailabilityZoneRebalancing": "ENABLED",
         "Cluster": {
           "Ref": "KeycloakKeycloakEcsCluster8BC4A434",
         },
@@ -162,12 +163,12 @@ exports[`AuthenticationStack > composition matches snapshot 1`] = `
             "Rollback": true,
           },
           "MaximumPercent": 200,
-          "MinimumHealthyPercent": 0,
+          "MinimumHealthyPercent": 100,
         },
         "DeploymentController": {
           "Type": "ECS",
         },
-        "DesiredCount": 1,
+        "DesiredCount": 2,
         "EnableECSManagedTags": false,
         "HealthCheckGracePeriodSeconds": 600,
         "LaunchType": "FARGATE",
@@ -234,6 +235,48 @@ exports[`AuthenticationStack > composition matches snapshot 1`] = `
       },
       "Type": "AWS::EC2::SecurityGroupIngress",
     },
+    "KeycloakKeycloakFargateServiceSecurityGroupfromKeycloakAuthenticationStackKeycloakKeycloakFargateServiceSecurityGroup7874E6135780034461FCC": {
+      "Properties": {
+        "Description": "from KeycloakAuthenticationStackKeycloakKeycloakFargateServiceSecurityGroup7874E613:57800",
+        "FromPort": 57800,
+        "GroupId": {
+          "Fn::GetAtt": [
+            "KeycloakKeycloakFargateServiceSecurityGroup7151DC10",
+            "GroupId",
+          ],
+        },
+        "IpProtocol": "tcp",
+        "SourceSecurityGroupId": {
+          "Fn::GetAtt": [
+            "KeycloakKeycloakFargateServiceSecurityGroup7151DC10",
+            "GroupId",
+          ],
+        },
+        "ToPort": 57800,
+      },
+      "Type": "AWS::EC2::SecurityGroupIngress",
+    },
+    "KeycloakKeycloakFargateServiceSecurityGroupfromKeycloakAuthenticationStackKeycloakKeycloakFargateServiceSecurityGroup7874E61378004416E284": {
+      "Properties": {
+        "Description": "from KeycloakAuthenticationStackKeycloakKeycloakFargateServiceSecurityGroup7874E613:7800",
+        "FromPort": 7800,
+        "GroupId": {
+          "Fn::GetAtt": [
+            "KeycloakKeycloakFargateServiceSecurityGroup7151DC10",
+            "GroupId",
+          ],
+        },
+        "IpProtocol": "tcp",
+        "SourceSecurityGroupId": {
+          "Fn::GetAtt": [
+            "KeycloakKeycloakFargateServiceSecurityGroup7151DC10",
+            "GroupId",
+          ],
+        },
+        "ToPort": 7800,
+      },
+      "Type": "AWS::EC2::SecurityGroupIngress",
+    },
     "KeycloakKeycloakFargateServiceSecurityGroupfromKeycloakAuthenticationStackKeycloakKeycloakNlbEndpointSecurityGroupAEB4F01B8443356C3A9E": {
       "Properties": {
         "Description": "from KeycloakAuthenticationStackKeycloakKeycloakNlbEndpointSecurityGroupAEB4F01B:8443",
@@ -275,6 +318,48 @@ exports[`AuthenticationStack > composition matches snapshot 1`] = `
         "ToPort": 9000,
       },
       "Type": "AWS::EC2::SecurityGroupIngress",
+    },
+    "KeycloakKeycloakFargateServiceSecurityGrouptoKeycloakAuthenticationStackKeycloakKeycloakFargateServiceSecurityGroup7874E6135780025669A82": {
+      "Properties": {
+        "Description": "to KeycloakAuthenticationStackKeycloakKeycloakFargateServiceSecurityGroup7874E613:57800",
+        "DestinationSecurityGroupId": {
+          "Fn::GetAtt": [
+            "KeycloakKeycloakFargateServiceSecurityGroup7151DC10",
+            "GroupId",
+          ],
+        },
+        "FromPort": 57800,
+        "GroupId": {
+          "Fn::GetAtt": [
+            "KeycloakKeycloakFargateServiceSecurityGroup7151DC10",
+            "GroupId",
+          ],
+        },
+        "IpProtocol": "tcp",
+        "ToPort": 57800,
+      },
+      "Type": "AWS::EC2::SecurityGroupEgress",
+    },
+    "KeycloakKeycloakFargateServiceSecurityGrouptoKeycloakAuthenticationStackKeycloakKeycloakFargateServiceSecurityGroup7874E6137800EC5068EA": {
+      "Properties": {
+        "Description": "to KeycloakAuthenticationStackKeycloakKeycloakFargateServiceSecurityGroup7874E613:7800",
+        "DestinationSecurityGroupId": {
+          "Fn::GetAtt": [
+            "KeycloakKeycloakFargateServiceSecurityGroup7151DC10",
+            "GroupId",
+          ],
+        },
+        "FromPort": 7800,
+        "GroupId": {
+          "Fn::GetAtt": [
+            "KeycloakKeycloakFargateServiceSecurityGroup7151DC10",
+            "GroupId",
+          ],
+        },
+        "IpProtocol": "tcp",
+        "ToPort": 7800,
+      },
+      "Type": "AWS::EC2::SecurityGroupEgress",
     },
     "KeycloakKeycloakFargateServiceSecurityGrouptoKeycloakDatabaseStackKeycloakDatabaseClusterKeycloakClusterSecurityGroup3D74BEEA5432E64B0F29": {
       "Properties": {
@@ -334,6 +419,10 @@ exports[`AuthenticationStack > composition matches snapshot 1`] = `
           {
             "Key": "deletion_protection.enabled",
             "Value": "false",
+          },
+          {
+            "Key": "load_balancing.cross_zone.enabled",
+            "Value": "true",
           },
           {
             "Key": "access_logs.s3.enabled",
@@ -589,7 +678,7 @@ exports[`AuthenticationStack > composition matches snapshot 1`] = `
               },
               {
                 "Name": "KC_CACHE",
-                "Value": "local",
+                "Value": "ispn",
               },
               {
                 "Name": "KC_DB",
