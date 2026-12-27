@@ -46,8 +46,7 @@
     "url": "git+ssh://git@github.com/tramaine-codes/aws-cdk-keycloak.git"
   },
   "scripts": {
-    "build": "tsc",
-    "build:ci": "npm run clean && npm test && tsc",
+    "build": "npm run clean && npm run lint && npm run typecheck && npm test",
     "cdk": "cdk",
     "changeset": "changeset",
     "changeset:tag": "changeset tag",
@@ -57,13 +56,14 @@
     "docker:down": "docker-compose down",
     "docker:start": "docker-compose start",
     "docker:stop": "docker-compose stop",
-    "format": "biome format --write .",
+    "format": "biome check --write --linter-enabled=false .",
     "lint": "biome check .",
     "lint:fix": "biome check --write .",
     "prepare": "husky",
     "test": "vitest run --dir test/unit --config ./vite.config.unit.ts",
     "test:cov": "vitest run --coverage --dir test/unit --config ./vite.config.unit.ts",
     "test:watch": "vitest --dir test/unit --config ./vite.config.unit.ts",
+    "typecheck": "tsc",
     "watch": "tsc -w"
   },
   "type": "module",
