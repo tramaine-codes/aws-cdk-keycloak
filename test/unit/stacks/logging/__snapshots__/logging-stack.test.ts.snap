@@ -612,7 +612,7 @@ exports[`LoggingStack > composition matches snapshot 1`] = `
             "Arn",
           ],
         },
-        "Runtime": "nodejs24.x",
+        "Runtime": "nodejs26.x",
         "Timeout": 900,
       },
       "Type": "AWS::Lambda::Function",
